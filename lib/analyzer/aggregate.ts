@@ -73,17 +73,49 @@ function findCycles(adjList: Map<string, string[]>): string[][] {
     return cycles;
 }
 
-// Heuristics for typical Entry Point filenames in full-stack frameworks
-const ENTRY_POINT_NAMES = new Set([
-    'page.tsx', 'layout.tsx', 'route.ts', 'route.tsx', 'index.ts', 'index.js',
-    'main.ts', 'main.js', 'App.tsx', 'App.jsx', 'App.js', 'global.d.ts', 'next-env.d.ts'
-]);
+/**
+ * Entry-point rules for dead-code exclusion.
+ * Files matching any rule are loaded by a framework, test runner, CLI, or runtime by convention
+ * rather than being imported by application code, so zero in-degree must not flag them as dead.
+ */
+export const ENTRY_POINT_RULES = {
+    // Framework & app entry filenames loaded by Next.js App Router, bundlers, or TypeScript ambiently.
+    basenames: new Set([
+        'page.tsx', 'layout.tsx', 'route.ts', 'route.tsx',
+        'index.ts', 'index.js', 'main.ts', 'main.js',
+        'App.tsx', 'App.jsx', 'App.js',
+        'global.d.ts', 'next-env.d.ts',
+    ]),
 
-function isEntryPoint(filePath: string): boolean {
-    const lower = filePath.toLowerCase();
-    const base = path.posix.basename(filePath);
-    if (ENTRY_POINT_NAMES.has(base)) return true;
-    if (lower.startsWith('app/api/') || lower.includes('/app/api/')) return true;
+    // Directory conventions:
+    // - app/api/: Next.js API route handlers invoked by HTTP requests
+    // - __tests__/, tests/: Test suites discovered and executed by Vitest/Jest
+    // - scripts/: Standalone CLI/build/maintenance scripts invoked directly (e.g. postinstall, tsx)
+    // - convex/: Convex backend queries, mutations, schemas, and auth config invoked by name over the wire
+    directorySegments: ['app/api/', '__tests__/', 'tests/', 'scripts/', 'convex/'],
+
+    // Filename conventions:
+    // - *.test.* / *.spec.*: Co-located unit/integration tests discovered by test runners
+    // - *.config.*: Tooling configs (next.config, eslint.config, vitest.config, postcss.config, tailwind.config)
+    // - middleware.* / proxy.* / instrumentation.*: Next.js request/telemetry hooks loaded by convention
+    filenamePatterns: [
+        /\.test\.[^/]+$/i,
+        /\.spec\.[^/]+$/i,
+        /\.config\.[^/]+$/i,
+        /^(?:middleware|proxy|instrumentation)\.[^/]+$/i,
+    ],
+} as const;
+
+export function isEntryPoint(filePath: string): boolean {
+    const normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+    const lower = normalized.toLowerCase();
+    const base = path.posix.basename(normalized);
+
+    if (ENTRY_POINT_RULES.basenames.has(base)) return true;
+    if (ENTRY_POINT_RULES.directorySegments.some((seg) => lower.startsWith(seg) || lower.includes(`/${seg}`))) {
+        return true;
+    }
+    if (ENTRY_POINT_RULES.filenamePatterns.some((re) => re.test(base))) return true;
     return false;
 }
 

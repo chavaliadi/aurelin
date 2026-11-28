@@ -196,14 +196,7 @@ export const GRAPH_SCENARIOS: GraphScenario[] = [
     expectedUnreferenced: ['src/orphan.ts'],
     expectedCycles: 0,
     measuredToday: {
-      falseUnreferenced: [
-        'convex/schema.ts',
-        'middleware.ts',
-        'next.config.ts',
-        'proxy.ts',
-        'scripts/seed.ts',
-        'src/a.test.ts',
-      ],
+      falseUnreferenced: [],
       cyclesFound: 0,
     },
     fixedByPhase: '2D',
