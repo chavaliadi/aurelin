@@ -17,7 +17,7 @@ const QUICK_EXTENSIONS = new Set([
     '.py', '.java', '.go', '.cpp', '.cc', '.cxx', '.c', '.cs', '.rs', '.rb',
     '.swift', '.kt', '.php', '.scala', '.r', '.m',
 ]);
-const EXCLUDED_PATHS = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor', '__pycache__'];
+const EXCLUDED_PATHS = ['node_modules', '.next', 'dist', 'build', '.git', 'vendor', '__pycache__', '_generated'];
 const ZIP_SOFT_LIMIT_BYTES = 20 * 1024 * 1024;
 const ZIP_HARD_LIMIT_BYTES = 25 * 1024 * 1024; // App-level cap (hosting platform may enforce stricter limits)
 const TRUSTED_BLOB_HOST_SUFFIX = 'blob.vercel-storage.com';

@@ -372,7 +372,7 @@ export default function HomePage() {
             </button>
 
             <p className="analyzer-hint">
-              node_modules, .next, dist, and build folders are automatically excluded
+              node_modules, .next, dist, build, .git, vendor, __pycache__, and _generated folders are automatically excluded
             </p>
           </>
         )}
