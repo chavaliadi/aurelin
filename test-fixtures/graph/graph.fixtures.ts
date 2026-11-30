@@ -170,7 +170,7 @@ export const GRAPH_SCENARIOS: GraphScenario[] = [
     expectedUnreferenced: [],
     expectedCycles: 0,
     measuredToday: {
-      falseUnreferenced: ['main.py', 'pkg/mod.py', 'sibling.py', 'utils.py'],
+      falseUnreferenced: [],
       cyclesFound: 0,
     },
     fixedByPhase: '2D',

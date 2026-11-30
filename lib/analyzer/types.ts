@@ -105,6 +105,7 @@ export interface ArchitectureInsights {
   deadCode: string[];
   godFiles: string[];
   patterns?: RecognizedPattern[];
+  unsupportedLanguages?: string[];
 }
 
 export interface RootCauseCluster {

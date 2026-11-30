@@ -248,6 +248,34 @@ function detectArchitecturePatterns(fileResults: FileResult[], dependencies: str
     return patterns;
 }
 
+const GRAPH_SUPPORTED_EXTENSIONS = new Set(['.js', '.ts', '.jsx', '.tsx', '.mjs', '.cjs']);
+
+const UNSUPPORTED_LANGUAGE_NAMES: Record<string, string> = {
+    '.py': 'Python',
+    '.go': 'Go',
+    '.java': 'Java',
+    '.cpp': 'C++',
+    '.cc': 'C++',
+    '.cxx': 'C++',
+    '.c': 'C',
+    '.cs': 'C#',
+    '.rs': 'Rust',
+    '.rb': 'Ruby',
+    '.swift': 'Swift',
+    '.kt': 'Kotlin',
+    '.php': 'PHP',
+    '.scala': 'Scala',
+    '.r': 'R',
+    '.m': 'Objective-C',
+};
+
+function getUnsupportedLanguageName(filePath: string): string | null {
+    const ext = path.posix.extname(filePath.replace(/\\/g, '/')).toLowerCase();
+    if (GRAPH_SUPPORTED_EXTENSIONS.has(ext)) return null;
+    if (UNSUPPORTED_LANGUAGE_NAMES[ext]) return UNSUPPORTED_LANGUAGE_NAMES[ext];
+    return ext ? ext.slice(1).toUpperCase() : 'Unknown';
+}
+
 // ─── Main Aggregator ────────────────────────────────────────────────────────
 export function aggregateResults(
     fileResults: FileResult[],
@@ -301,18 +329,31 @@ export function aggregateResults(
                     'low';
 
     // ── Import Graph Resolution ──────────────────────────────────────────
-    const allFilePaths = fileResults.map(f => f.filePath);
-    const { edges, unresolved } = resolveImports(fileResults, allFilePaths, configs);
+    const unsupportedFiles = new Set<string>();
+    const unsupportedLangSet = new Set<string>();
+    for (const f of fileResults) {
+        const langName = getUnsupportedLanguageName(f.filePath);
+        if (langName) {
+            unsupportedFiles.add(f.filePath);
+            unsupportedLangSet.add(langName);
+        }
+    }
+    const unsupportedLanguages = Array.from(unsupportedLangSet).sort();
+
+    const supportedFileResults = fileResults.filter(f => !unsupportedFiles.has(f.filePath));
+    const allFilePaths = supportedFileResults.map(f => f.filePath);
+    const { edges, unresolved } = resolveImports(supportedFileResults, allFilePaths, configs);
 
     const adjList = new Map<string, string[]>();
     const inDegreeMap = new Map<string, number>();
 
-    fileResults.forEach(f => {
+    supportedFileResults.forEach(f => {
         adjList.set(f.filePath, []);
         inDegreeMap.set(f.filePath, 0);
     });
 
     for (const edge of edges) {
+        if (unsupportedFiles.has(edge.from) || unsupportedFiles.has(edge.to)) continue;
         const currentList = adjList.get(edge.from) || [];
         if (!currentList.includes(edge.to)) {
             currentList.push(edge.to);
@@ -325,15 +366,16 @@ export function aggregateResults(
         nodes: fileResults.map(f => f.filePath),
         edges,
         unresolved,
-        unsupportedLanguages: [],
+        unsupportedLanguages,
     };
 
-    // Detect cycles using Tarjan's SCC
+    // Detect cycles using Tarjan's SCC (supported languages only)
     const cycles = findCycles(adjList);
 
-    // Detect dead code (zero in-degree and not an entry point candidate)
+    // Detect dead code (zero in-degree, not an entry point, and in a graph-supported language)
     const deadCode: string[] = [];
     fileResults.forEach(f => {
+        if (unsupportedFiles.has(f.filePath)) return;
         const inDegree = inDegreeMap.get(f.filePath) || 0;
         if (inDegree === 0 && !isEntryPoint(f.filePath)) {
             deadCode.push(f.filePath);
@@ -390,6 +432,7 @@ export function aggregateResults(
         deadCode,
         godFiles,
         patterns: detectedPatterns,
+        ...(unsupportedLanguages.length > 0 ? { unsupportedLanguages } : {}),
     };
 
     // ── Root Cause Clustering ────────────────────────────────────────────

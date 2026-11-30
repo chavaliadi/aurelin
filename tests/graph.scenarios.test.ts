@@ -114,7 +114,7 @@ describe('Aurelin Graph Scenarios Test Harness', () => {
     for (const scenario of allScenarios) {
       const testTitle = `${scenario.id}: ${scenario.title}`;
 
-      const isFlipped = ['S1', 'S2', 'C2', 'S3', 'S4', 'S5b', 'S5c', 'C1', 'S7'].includes(scenario.id);
+      const isFlipped = ['S1', 'S2', 'C2', 'S3', 'S4', 'S5b', 'S5c', 'C1', 'S6', 'S7'].includes(scenario.id);
 
       if (scenario.kind === 'control' || isFlipped) {
         it(testTitle, async () => {
