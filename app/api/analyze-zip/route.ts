@@ -410,7 +410,8 @@ export async function POST(req: NextRequest) {
                 affectedFiles: c.affectedFiles,
             })) || [],
             tempAgg.architectureInsights?.cycles || [],
-            tempAgg.architectureInsights?.godFiles || []
+            tempAgg.architectureInsights?.godFiles || [],
+            tempAgg.architectureInsights?.unsupportedLanguages || []
         );
 
         // Re-aggregate with final AI explanation, mapping the AI-synthesized tips/fixes

@@ -12,6 +12,7 @@ import ScoreGauge from '@/components/analyzer/ScoreGauge';
 import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
 import Mermaid from '@/components/analyzer/Mermaid';
+import { getUnsupportedLanguageNotice } from '@/lib/analyzer/honesty';
 
 export default function ProjectPage() {
     const [project, setProject] = useState<ProjectResult | null>(null);
@@ -596,53 +597,78 @@ export default function ProjectPage() {
 
                     <div className="glass-card insights-card">
                         <h2 className="card-title">🔬 Structural Findings</h2>
-                        
-                        {project.architectureInsights.cycles && project.architectureInsights.cycles.length > 0 ? (
-                            <div className="insight-block danger">
-                                <h3 className="insight-block-title">🔄 Circular Dependencies ({project.architectureInsights.cycles.length})</h3>
-                                <p className="insight-block-desc">Cyclical imports make code brittle and hard to test. Consider breaking these loops:</p>
-                                <ul className="cycles-list">
-                                    {project.architectureInsights.cycles.map((cycle: string[], idx: number) => (
-                                        <li key={idx} className="cycle-item">
-                                            {cycle.map((c: string) => c.split('/').pop()).join(' ➔ ')}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ) : (
-                            <div className="insight-block success">
-                                <h3 className="insight-block-title">✓ No Circular Dependencies</h3>
-                                <p className="insight-block-desc">All module imports flow in a clean, acyclic direction.</p>
-                            </div>
-                        )}
+                        {(() => {
+                            const unsupportedNotice = getUnsupportedLanguageNotice(project.architectureInsights.unsupportedLanguages);
+                            const hasUnsupported = unsupportedNotice !== null;
+                            return (
+                                <>
+                                    {unsupportedNotice && (
+                                        <p className="insight-block-desc" style={{ marginBottom: '12px' }}>
+                                            {unsupportedNotice}
+                                        </p>
+                                    )}
 
-                        {project.architectureInsights.godFiles && project.architectureInsights.godFiles.length > 0 && (
-                            <div className="insight-block warning">
-                                <h3 className="insight-block-title">⚖ God Files ({project.architectureInsights.godFiles.length})</h3>
-                                <p className="insight-block-desc">Modules with very high complexity and coupling that act as central hubs:</p>
-                                <ul className="god-files-list">
-                                    {project.architectureInsights.godFiles.map((file: string, idx: number) => (
-                                        <li key={idx} className="god-file-item">
-                                            <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
+                                    {project.architectureInsights.cycles && project.architectureInsights.cycles.length > 0 ? (
+                                        <div className="insight-block danger">
+                                            <h3 className="insight-block-title">🔄 Circular Dependencies ({project.architectureInsights.cycles.length})</h3>
+                                            <p className="insight-block-desc">Cyclical imports make code brittle and hard to test. Consider breaking these loops:</p>
+                                            <ul className="cycles-list">
+                                                {project.architectureInsights.cycles.map((cycle: string[], idx: number) => (
+                                                    <li key={idx} className="cycle-item">
+                                                        {cycle.map((c: string) => c.split('/').pop()).join(' ➔ ')}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    ) : (
+                                        <div className="insight-block success">
+                                            <h3 className="insight-block-title">
+                                                {hasUnsupported
+                                                    ? '✓ No Circular Dependencies (Analyzed Files)'
+                                                    : '✓ No Circular Dependencies'}
+                                            </h3>
+                                            <p className="insight-block-desc">
+                                                {hasUnsupported
+                                                    ? 'No circular dependencies found among analyzed JavaScript/TypeScript files.'
+                                                    : 'All module imports flow in a clean, acyclic direction.'}
+                                            </p>
+                                        </div>
+                                    )}
 
-                        {project.architectureInsights.deadCode && project.architectureInsights.deadCode.length > 0 && (
-                            <div className="insight-block info">
-                                <h3 className="insight-block-title">👻 Unreferenced Files ({project.architectureInsights.deadCode.length})</h3>
-                                <p className="insight-block-desc">Files not imported by any other project module (excluding app entry points):</p>
-                                <ul className="dead-code-list">
-                                    {project.architectureInsights.deadCode.map((file: string, idx: number) => (
-                                        <li key={idx} className="dead-code-item">
-                                            <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        )}
+                                    {project.architectureInsights.godFiles && project.architectureInsights.godFiles.length > 0 && (
+                                        <div className="insight-block warning">
+                                            <h3 className="insight-block-title">⚖ God Files ({project.architectureInsights.godFiles.length})</h3>
+                                            <p className="insight-block-desc">Modules with very high complexity and coupling that act as central hubs:</p>
+                                            <ul className="god-files-list">
+                                                {project.architectureInsights.godFiles.map((file: string, idx: number) => (
+                                                    <li key={idx} className="god-file-item">
+                                                        <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+
+                                    {project.architectureInsights.deadCode && project.architectureInsights.deadCode.length > 0 && (
+                                        <div className="insight-block info">
+                                            <h3 className="insight-block-title">👻 Unreferenced Files ({project.architectureInsights.deadCode.length})</h3>
+                                            <p className="insight-block-desc">
+                                                {hasUnsupported
+                                                    ? 'Files not imported by any analyzed JavaScript/TypeScript module (excluding entry points):'
+                                                    : 'Files not imported by any other project module (excluding app entry points):'}
+                                            </p>
+                                            <ul className="dead-code-list">
+                                                {project.architectureInsights.deadCode.map((file: string, idx: number) => (
+                                                    <li key={idx} className="dead-code-item">
+                                                        <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </>
+                            );
+                        })()}
                     </div>
                 </div>
             )}

@@ -1,6 +1,7 @@
 import Groq from 'groq-sdk';
 import type { AIProvider, AIFixResponse } from './types';
 import type { MetricsSummary, Issue } from '@/lib/analyzer/types';
+import { buildExplainProjectPrompt } from '@/lib/analyzer/honesty';
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const GROQ_MODEL = process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b';
@@ -233,7 +234,8 @@ export class GroqProvider implements AIProvider {
         score: number,
         clusters: { folder: string; issueCount: number; categories: string[]; affectedFiles: string[] }[],
         cycles: string[][],
-        godFiles: string[]
+        godFiles: string[],
+        unsupportedLanguages: string[] = []
     ): Promise<{
         aiExplanation: string;
         clusters: { folder: string; architecturalTip: string }[];
@@ -253,57 +255,14 @@ export class GroqProvider implements AIProvider {
         let raw = '';
 
         try {
-            const prompt = `You are a Principal Software Architect reviewing a code repository.
-Your task is to analyze the structural complexity and provide a cohesive, top-tier engineering strategy for refactoring.
-
-CRITICAL GROUNDING INSTRUCTION:
-You must strictly reference ONLY file names, directory names, counts, metrics, and structural findings present in the data provided below. Do not invent, extrapolate, or hallucinate any files, directories, issues, or metrics not explicitly listed.
-
-PROJECT METRICS:
-- Overall Score: ${score}/100
-- Total Lines: ${metrics.totalLines}
-- Total Functions: ${metrics.totalFunctions}
-- Avg Cyclomatic Complexity: ${metrics.avgCyclomaticComplexity} (max: ${metrics.maxCyclomaticComplexity})
-- Avg Function Length: ${metrics.avgFunctionLength}
-- Max Nesting Depth: ${metrics.maxNestingDepth}
-- Duplicate Logic: ${metrics.duplicationPercentage}%
-- Unused Imports: ${metrics.unusedImportCount}
-
-STRUCTURAL WARNINGS:
-${cycles.length > 0 ? `CIRCULAR DEPENDENCY LOOPS:\n${cycles.map(c => `- Cycle: ${c.join(' -> ')}`).join('\n')}` : 'No circular dependency loops.'}
-${godFiles.length > 0 ? `GOD FILES:\n${godFiles.map(g => `- God file: "${g}"`).join('\n')}` : 'No god files.'}
-
-ROOT CAUSE CLUSTERS:
-${clusters.length > 0 ? clusters.map(c => `- Folder: "${c.folder}" has ${c.issueCount} issues (${c.categories.join(', ')}) affecting ${c.affectedFiles.join(', ')}`).join('\n') : 'No distinct issue clusters.'}
-
-Respond ONLY in valid JSON. Do NOT include markdown blocks. Do NOT wrap in \`\`\`json.
-Your response MUST fit this exact JSON format:
-{
-  "aiExplanation": "<Provide a structured insight in supportive senior-engineer tone comprising: (1) 1-2 sentences on what the codebase does well, (2) 1-2 sentences on the single biggest structural risk, and (3) 1-2 sentences on what to fix first and why. Only reference files, metrics, and findings from the provided data; do not invent any.>",
-  "clusters": [
-    ${clusters.map(c => `{ "folder": "${c.folder}", "architecturalTip": "<A friendly, constructive 1-sentence tip on how to refactor this specific folder. E.g. \\"Consolidate common validation logic into a shared middleware.\\">" }`).join(',\n    ')}
-  ],
-  "topFixes": [
-    {
-      "rank": 1,
-      "title": "<Rank 1 fix title, e.g. Break Circular Imports / Simplify UI Components>",
-      "impact": "High",
-      "description": "<1-2 sentences explaining what to do, which files are affected, and why it is the most critical fix right now.>"
-    },
-    {
-      "rank": 2,
-      "title": "<Rank 2 fix title>",
-      "impact": "Medium",
-      "description": "<1-2 sentences description>"
-    },
-    {
-      "rank": 3,
-      "title": "<Rank 3 fix title, if applicable>",
-      "impact": "Low",
-      "description": "<1-2 sentences description>"
-    }
-  ]
-}`;
+            const prompt = buildExplainProjectPrompt(
+                metrics,
+                score,
+                clusters,
+                cycles,
+                godFiles,
+                unsupportedLanguages
+            );
 
             const completion = await groq.chat.completions.create({
                 model: GROQ_MODEL,
