@@ -75,6 +75,7 @@ interface Graph {
 | G18 | "Top Project Strengths" claims clean imports while improvements report 8 files with unused imports | Conquer scan 2026-11-21 | P2 | 3 |
 | G19 | AI Insight states a project score that contradicts the deterministic score (86 vs 82) | Conquer scan 2026-11-21 | P1 | 3 |
 | G20 | Groq API failure is caught and swallowed; UI renders AI Insight anyway | Observed 2026-11-21 | P2 | 3 |
+| G21 | convex/_generated and similar generated directories are analyzed, scored, counted in totals, and flagged as dead code | convex/ scan 2026-11-28: 4 of 10 files were generated | P2 | 2D |
 
 Note: an earlier claim that `/api/save-scan` has no auth was wrong. Clerk middleware protects it. The real problem is G9/G11: the *identity used* comes from the body.
 
