@@ -72,7 +72,7 @@ The maintainability score is computed by applying transparent, deterministic ded
 Aurelin queries the Convex database for the project's scan history to calculate metric deltas (Δ score, Δ lines, Δ files) and tracks resolved circular cycles or dead code files since your last scan.
 
 ### Step 6 — AI Explanation
-Finally, the project metrics, structural findings, security/framework violations, directory clusters, and correctness gates are passed to Llama 3.3 via Groq. **The AI does not invent or hallucinate the metrics.** Instead, it acts as an architectural coach: it reviews the static metrics, explains the root causes of deductions, generates sprint plan tips for directory clusters, and prioritizes the top fixes.
+Finally, the project metrics, structural findings, security/framework violations, directory clusters, and correctness gates are passed to GPT-OSS-120B (via Groq, configured with `GROQ_MODEL`). **The AI does not invent or hallucinate the metrics.** Instead, it acts as an architectural coach: it reviews the static metrics, explains the root causes of deductions, generates sprint plan tips for directory clusters, and prioritizes the top fixes.
 
 ---
 
@@ -272,9 +272,11 @@ node scripts/copy-wasm.js
 Create a `.env.local` file in your root folder:
 ```env
 NEXT_PUBLIC_CONVEX_URL=https://<your-project>.convex.cloud
+CLERK_JWT_ISSUER_DOMAIN=https://<your-clerk-domain>.clerk.accounts.dev  # Must also be set in the Convex dashboard
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
 GROQ_API_KEY=gsk_...
+GROQ_MODEL=openai/gpt-oss-120b
 BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 ```
 
@@ -283,8 +285,8 @@ BLOB_READ_WRITE_TOKEN=vercel_blob_rw_...
 # Push Convex schema
 npx convex dev --once
 
-# Run static analysis rules tests
-npx tsx scripts/test-static-gates.ts
+# Run test suite
+npm test
 
 # Start development server
 npm run dev
