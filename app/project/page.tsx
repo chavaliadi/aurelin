@@ -6,13 +6,74 @@ import Link from 'next/link';
 import { useUser } from '@clerk/nextjs';
 import { useQuery, useConvexAuth } from 'convex/react';
 import { api } from '@/convex/_generated/api';
-import { ArrowLeft, RefreshCw, TrendingUp, ChevronUp, ChevronDown, Minus, Share2, X, Check, BarChart2, ShieldAlert, Code } from 'lucide-react';
+import {
+    Activity,
+    ArrowLeft,
+    BarChart2,
+    Check,
+    CheckCircle2,
+    ChevronDown,
+    ChevronUp,
+    Code2,
+    FileQuestion,
+    Folder,
+    Info,
+    Lightbulb,
+    Microscope,
+    Minus,
+    Network,
+    RefreshCw,
+    Scale,
+    Share2,
+    ShieldAlert,
+    Target,
+    TrendingUp,
+    X,
+    Zap,
+} from 'lucide-react';
 import type { ProjectResult, FileResult } from '@/lib/analyzer/types';
 import ScoreGauge from '@/components/analyzer/ScoreGauge';
 import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
+import BrandMark from '@/components/BrandMark';
 import Mermaid from '@/components/analyzer/Mermaid';
 import { getUnsupportedLanguageNotice } from '@/lib/analyzer/honesty';
+
+function formatFileDisplay(filePath: string): { base: string; parent: string } {
+    const parts = filePath.split('/').filter(Boolean);
+    const base = parts.pop() ?? filePath;
+    const parent = parts.slice(-2).join('/');
+    return { base, parent };
+}
+
+function gradeBadgeStyle(grade: string) {
+    if (grade === 'Excellent') {
+        return {
+            color: 'var(--success)',
+            borderColor: 'var(--success-border)',
+            background: 'var(--success-soft)',
+        };
+    }
+    if (grade === 'Good') {
+        return {
+            color: 'var(--accent)',
+            borderColor: 'var(--accent-border)',
+            background: 'var(--accent-soft)',
+        };
+    }
+    if (grade === 'Fair') {
+        return {
+            color: 'var(--warn)',
+            borderColor: 'var(--warn-border)',
+            background: 'var(--warn-soft)',
+        };
+    }
+    return {
+        color: 'var(--danger)',
+        borderColor: 'var(--danger-border)',
+        background: 'var(--danger-soft)',
+    };
+}
 
 export default function ProjectPage() {
     const [project, setProject] = useState<ProjectResult | null>(null);
@@ -158,20 +219,17 @@ export default function ProjectPage() {
     ];
 
     function barColor(v: number) {
-        if (v >= 80) return '#22c55e';
-        if (v >= 60) return '#f59e0b';
-        return '#f87171';
+        if (v >= 80) return 'var(--success)';
+        if (v >= 60) return 'var(--warn)';
+        return 'var(--danger)';
     }
 
     function scoreIcon(score: number) {
-        if (score >= 80) return <ChevronUp size={14} color="#22c55e" />;
-        if (score >= 60) return <Minus size={14} color="#f59e0b" />;
-        return <ChevronDown size={14} color="#f87171" />;
+        if (score >= 80) return <ChevronUp size={14} strokeWidth={1.5} color="var(--success)" />;
+        if (score >= 60) return <Minus size={14} strokeWidth={1.5} color="var(--warn)" />;
+        return <ChevronDown size={14} strokeWidth={1.5} color="var(--danger)" />;
     }
 
-    const gradeColor: Record<string, string> = {
-        Excellent: '#22c55e', Good: '#3b82f6', Fair: '#f59e0b', Critical: '#ef4444',
-    };
     const correctnessFailedCount = project.correctnessSummary.filesFailedSyntax;
     const correctnessUnknownCount = project.correctnessSummary.filesUnchecked;
     const confidenceBand = project.correctnessSummary.confidenceBand;
@@ -183,12 +241,11 @@ export default function ProjectPage() {
                     'Unknown confidence';
 
     async function handleShare() {
-        const p = project;  // capture non-null snapshot for TS narrowing
+        const p = project;
         if (!p) return;
         setSaving(true);
         setShareLink(null);
         try {
-            // Ask the server to save the scan and return a scanId
             const payload = {
                 projectName: sessionStorage.getItem('cv_project_name') ?? 'My Project',
                 projectScore: p.projectScore,
@@ -234,526 +291,570 @@ export default function ProjectPage() {
         setTimeout(() => setCopied(false), 2000);
     }
 
+    const securitySmells = (project.allIssues || []).filter(i => i.issue.category === 'security');
+    const frameworkSmells = (project.allIssues || []).filter(i => i.issue.category === 'framework');
+    const deltaScore = previousScan ? project.projectScore - previousScan.projectScore : null;
+    const deltaFiles = previousScan ? project.totalFiles - previousScan.totalFiles : null;
+    const deltaLines = previousScan ? project.totalLines - previousScan.totalLines : null;
+
     return (
         <main className="analyze-main">
             {/* ── Navbar ── */}
             <nav className="cv-nav">
                 <div className="cv-nav-logo" onClick={() => router.push('/')}>
-                    <span className="cv-logo-dot" />
+                    <BrandMark />
                     Aurelin
                 </div>
                 <div className="cv-nav-actions">
                     {user && (
                         <button className="nav-back-btn" onClick={() => router.push('/dashboard')}>
-                            <BarChart2 size={14} /> Dashboard
+                            <BarChart2 size={14} strokeWidth={1.5} /> Dashboard
                         </button>
                     )}
                     <button className="nav-back-btn" onClick={() => router.push('/')}>
-                        <ArrowLeft size={14} /> New Analysis
+                        <ArrowLeft size={14} strokeWidth={1.5} /> New Analysis
                     </button>
                     <ThemeToggle />
                 </div>
             </nav>
 
-            {/* ── Header ── */}
-            <div className="analyze-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <h1 className="analyze-title">Project Report</h1>
-                    <span className="mode-badge mode-quick">Mixed Deep + Quick Modes</span>
+            <div className="report-container">
+                {/* ── Header ── */}
+                <div className="analyze-header">
+                    <div className="analyze-header-left">
+                        <h1 className="analyze-title">Project Report</h1>
+                        <span className="mode-badge mode-quick">Mixed Deep + Quick Modes</span>
+                    </div>
+                    <div className="analyze-issue-summary">
+                        <span className="pill pill-clean">{project.totalFiles} files</span>
+                        <span className="pill pill-clean">{project.totalLines.toLocaleString()} lines</span>
+                        {project.topImprovements.length > 0 && (
+                            <span className="pill pill-medium">{project.topImprovements.length} areas to improve</span>
+                        )}
+                        {user ? (
+                            <button className="share-trigger-btn" onClick={() => setShowShareModal(true)}>
+                                <Share2 size={14} strokeWidth={1.5} /> Share Report
+                            </button>
+                        ) : (
+                            <button className="share-trigger-btn" onClick={() => router.push('/sign-in')} title="Sign in to share">
+                                <Share2 size={14} strokeWidth={1.5} /> Sign in to share
+                            </button>
+                        )}
+                    </div>
                 </div>
-                <div className="analyze-issue-summary">
-                    <span className="pill pill-clean">{project.totalFiles} files</span>
-                    <span className="pill pill-clean">{project.totalLines.toLocaleString()} lines</span>
-                    {project.topImprovements.length > 0 && (
-                        <span className="pill pill-medium">{project.topImprovements.length} areas to improve</span>
-                    )}
-                    {user ? (
-                        <button className="share-trigger-btn" onClick={() => setShowShareModal(true)}>
-                            <Share2 size={13} /> Share Report
-                        </button>
-                    ) : (
-                        <button className="share-trigger-btn" onClick={() => router.push('/sign-in')} title="Sign in to share">
-                            <Share2 size={13} /> Sign in to share
-                        </button>
-                    )}
-                </div>
-            </div>
 
-            {(() => {
-                const securitySmells = (project.allIssues || []).filter(i => i.issue.category === 'security');
-                const frameworkSmells = (project.allIssues || []).filter(i => i.issue.category === 'framework');
-                const deltaScore = previousScan ? project.projectScore - previousScan.projectScore : null;
-                const deltaFiles = previousScan ? project.totalFiles - previousScan.totalFiles : null;
-                const deltaLines = previousScan ? project.totalLines - previousScan.totalLines : null;
+                {/* ── Correctness Gate + Evolution Delta (above score) ── */}
+                <div className={`correctness-row ${previousScan ? 'has-delta' : ''}`}>
+                    <div className={`glass-card correctness-card ${correctnessFailedCount > 0 ? 'correctness-fail' : (correctnessUnknownCount > 0 ? 'correctness-unknown' : 'correctness-pass')}`}>
+                        <h2 className="card-title">Correctness Gate</h2>
+                        <div className="correctness-status-line">
+                            <span className="correctness-pill">
+                                {correctnessFailedCount > 0 ? 'Fail' : (correctnessUnknownCount > 0 ? 'Partially checked' : 'Pass')}
+                            </span>
+                            <span className="correctness-subtext">
+                                ZIP file-level correctness status
+                            </span>
+                        </div>
+                        <p className="correctness-warning">
+                            {correctnessFailedCount > 0
+                                ? `${correctnessFailedCount} file${correctnessFailedCount > 1 ? 's' : ''} failed syntax checks.`
+                                : 'No syntax failures found in checked files.'}
+                        </p>
+                        <p className="correctness-subtext">
+                            Coverage: {project.correctnessSummary.filesChecked} checked, {project.correctnessSummary.filesUnchecked} unchecked.
+                        </p>
+                        <p className="correctness-subtext">
+                            Confidence: {confidencePillText}.
+                        </p>
+                    </div>
 
-                return (
-                    <>
-                        <div className="correctness-row" style={{ display: 'grid', gridTemplateColumns: previousScan ? '1fr 1fr' : '1fr', gap: '20px' }}>
-                            <div className={`glass-card correctness-card ${correctnessFailedCount > 0 ? 'correctness-fail' : (correctnessUnknownCount > 0 ? 'correctness-unknown' : 'correctness-pass')}`}>
-                                <h2 className="card-title">Correctness Gate</h2>
-                                <div className="correctness-status-line">
-                                    <span className="correctness-pill">
-                                        {correctnessFailedCount > 0 ? 'Fail' : (correctnessUnknownCount > 0 ? 'Partially checked' : 'Pass')}
-                                    </span>
-                                    <span className="correctness-subtext">
-                                        ZIP file-level correctness status
-                                    </span>
-                                </div>
-                                <p className="correctness-warning">
-                                    {correctnessFailedCount > 0
-                                        ? `${correctnessFailedCount} file${correctnessFailedCount > 1 ? 's' : ''} failed syntax checks.`
-                                        : 'No syntax failures found in checked files.'}
-                                </p>
-                                <p className="correctness-subtext">
-                                    Coverage: {project.correctnessSummary.filesChecked} checked, {project.correctnessSummary.filesUnchecked} unchecked.
-                                </p>
-                                <p className="correctness-subtext">
-                                    Confidence: {confidencePillText}.
-                                </p>
+                    {previousScan && (
+                        <div className={`glass-card correctness-card delta-card ${deltaScore !== null && deltaScore >= 0 ? 'delta-positive' : 'delta-negative'}`}>
+                            <h2 className="card-title">
+                                <Activity size={16} strokeWidth={1.5} /> Scan Evolution Delta
+                            </h2>
+                            <div className="correctness-status-line">
+                                <span className={`correctness-pill delta-pill ${deltaScore !== null && deltaScore >= 0 ? 'positive' : 'negative'}`}>
+                                    {deltaScore !== null && deltaScore >= 0 ? `+${deltaScore}` : deltaScore} pts
+                                </span>
+                                <span className="correctness-subtext">
+                                    vs scan {timeAgo(previousScan.createdAt)}
+                                </span>
                             </div>
+                            <div className="delta-rows">
+                                <div className="delta-row">
+                                    <span className="delta-label">Files changed:</span>
+                                    <strong className={`delta-value ${deltaFiles !== null && deltaFiles >= 0 ? 'positive' : 'negative'}`}>
+                                        {deltaFiles !== null && deltaFiles >= 0 ? `+${deltaFiles}` : deltaFiles}
+                                    </strong>
+                                </div>
+                                <div className="delta-row">
+                                    <span className="delta-label">Lines of code:</span>
+                                    <strong className={`delta-value ${deltaLines !== null && deltaLines >= 0 ? 'positive' : 'negative'}`}>
+                                        {deltaLines !== null && deltaLines >= 0 ? `+${deltaLines}` : deltaLines}
+                                    </strong>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
 
-                            {previousScan && (
-                                <div className="glass-card correctness-card" style={{ borderLeft: '4px solid', borderLeftColor: deltaScore !== null && deltaScore >= 0 ? '#22c55e' : '#ef4444', paddingLeft: '20px' }}>
-                                    <h2 className="card-title">📉 Scan Evolution Delta</h2>
-                                    <div className="correctness-status-line">
-                                        <span className="correctness-pill" style={{
-                                            background: deltaScore !== null && deltaScore >= 0 ? 'rgba(34, 197, 94, 0.12)' : 'rgba(239, 68, 68, 0.12)',
-                                            color: deltaScore !== null && deltaScore >= 0 ? '#22c55e' : '#ef4444',
-                                            borderColor: deltaScore !== null && deltaScore >= 0 ? '#22c55e40' : '#ef444440',
-                                            border: '1px solid',
-                                        }}>
-                                            {deltaScore !== null && deltaScore >= 0 ? `+${deltaScore}` : deltaScore} pts
-                                        </span>
-                                        <span className="correctness-subtext" style={{ fontSize: '11px' }}>
-                                            vs scan {timeAgo(previousScan.createdAt)}
-                                        </span>
-                                    </div>
-                                    <div style={{ marginTop: '12px', fontSize: '13px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                            <span style={{ color: 'var(--text-muted)' }}>Files changed:</span>
-                                            <strong style={{ color: deltaFiles !== null && deltaFiles >= 0 ? '#22c55e' : '#ef4444' }}>
-                                                {deltaFiles !== null && deltaFiles >= 0 ? `+${deltaFiles}` : deltaFiles}
+                {/* ── Security & Framework Smells Card (above score) ── */}
+                {((securitySmells && securitySmells.length > 0) || (frameworkSmells && frameworkSmells.length > 0)) && (
+                    <div className="glass-card security-section">
+                        <h2 className="card-title">
+                            <ShieldAlert size={16} strokeWidth={1.5} color="var(--danger)" /> Security &amp; Framework Violations
+                        </h2>
+                        <p className="section-subtitle">Deterministic static rules flagged these critical code smells in the uploaded ZIP.</p>
+
+                        <div className="smells-list">
+                            {securitySmells.map((item, idx) => (
+                                <div key={`sec-${idx}`} className="smell-card security">
+                                    <div className="smell-body">
+                                        <div className="smell-header">
+                                            <strong className="smell-title">
+                                                Security Smell: {item.issue.type.replace('security_', '').toUpperCase()}
                                             </strong>
+                                            <span className="smell-location">
+                                                Line {item.issue.line} in <code className="smell-path">{item.filePath}</code>
+                                            </span>
                                         </div>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                            <span style={{ color: 'var(--text-muted)' }}>Lines of code:</span>
-                                            <strong style={{ color: deltaLines !== null && deltaLines >= 0 ? '#22c55e' : '#ef4444' }}>
-                                                {deltaLines !== null && deltaLines >= 0 ? `+${deltaLines}` : deltaLines}
-                                            </strong>
-                                        </div>
+                                        <p className="smell-message">{item.issue.message}</p>
                                     </div>
                                 </div>
-                            )}
+                            ))}
+
+                            {frameworkSmells.map((item, idx) => (
+                                <div key={`fw-${idx}`} className="smell-card framework">
+                                    <div className="smell-body">
+                                        <div className="smell-header">
+                                            <strong className="smell-title">
+                                                Framework Anti-pattern: {item.issue.type.replace('framework_', '').toUpperCase()}
+                                            </strong>
+                                            <span className="smell-location">
+                                                Line {item.issue.line} in <code className="smell-path">{item.filePath}</code>
+                                            </span>
+                                        </div>
+                                        <p className="smell-message">{item.issue.message}</p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* ── Score + AI + Prioritized Refactoring Plan ── */}
+                <div className="project-top-row">
+                    <div className="glass-card score-card">
+                        <h2 className="card-title">Project Health</h2>
+                        <ScoreGauge score={project.projectScore} grade={project.projectGrade} />
+                        <p className="project-summary-text">{project.summary}</p>
+                        <div className="score-meta">
+                            <div className="score-meta-item">
+                                <span className="meta-label">Files</span>
+                                <span className="meta-value">{project.totalFiles}</span>
+                            </div>
+                            <div className="score-meta-item">
+                                <span className="meta-label">Functions</span>
+                                <span className="meta-value">{project.totalFunctions}</span>
+                            </div>
+                            <div className="score-meta-item">
+                                <span className="meta-label">Lines</span>
+                                <span className="meta-value">{project.totalLines.toLocaleString()}</span>
+                            </div>
                         </div>
 
-                        {/* ── Security & Framework Smells Card ── */}
-                        {((securitySmells && securitySmells.length > 0) || (frameworkSmells && frameworkSmells.length > 0)) && (
-                            <div className="glass-card security-section" style={{ maxWidth: '1100px', margin: '20px auto 0', padding: '24px' }}>
-                                <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <ShieldAlert size={18} color="#ef4444" /> Security & Framework Violations
-                                </h2>
-                                <p className="section-subtitle">Deterministic static rules flagged these critical code smells in the uploaded ZIP.</p>
-                                
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px', marginTop: '16px' }}>
-                                    {securitySmells.map((item, idx) => (
-                                        <div key={`sec-${idx}`} style={{ display: 'flex', gap: '12px', padding: '12px', background: 'rgba(239, 68, 68, 0.05)', borderLeft: '4px solid #ef4444', borderRadius: '4px' }}>
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <strong style={{ fontSize: '14px', color: '#ef4444' }}>Security Smell: {item.issue.type.replace('security_', '').toUpperCase()}</strong>
-                                                    <span className="text-muted" style={{ fontSize: '12px' }}>Line {item.issue.line} in <code style={{ background: 'var(--bg-card)', padding: '2px 6px', borderRadius: '3px' }}>{item.filePath}</code></span>
-                                                </div>
-                                                <p style={{ margin: '6px 0 0', fontSize: '13px' }}>{item.issue.message}</p>
-                                            </div>
-                                        </div>
-                                    ))}
+                        {/* Explainable Scoring */}
+                        <div className="explainable-scoring-card">
+                            <h3 className="breakdown-title">Average Deductions per File</h3>
+                            <div className="score-breakdown-list">
+                                {complexityPenalty > 0 && (
+                                    <div className="score-breakdown-item">
+                                        <span className="breakdown-label" title="Complexity Penalty">Complexity Penalty</span>
+                                        <span className="breakdown-value penalty">-{complexityPenalty} pts</span>
+                                    </div>
+                                )}
+                                {lengthPenalty > 0 && (
+                                    <div className="score-breakdown-item">
+                                        <span className="breakdown-label" title="Function Length Penalty">Function Length Penalty</span>
+                                        <span className="breakdown-value penalty">-{lengthPenalty} pts</span>
+                                    </div>
+                                )}
+                                {nestingPenalty > 0 && (
+                                    <div className="score-breakdown-item">
+                                        <span className="breakdown-label" title="Nesting Penalty">Nesting Penalty</span>
+                                        <span className="breakdown-value penalty">-{nestingPenalty} pts</span>
+                                    </div>
+                                )}
+                                {duplicationPenalty > 0 && (
+                                    <div className="score-breakdown-item">
+                                        <span className="breakdown-label" title="Duplication Penalty">Duplication Penalty</span>
+                                        <span className="breakdown-value penalty">-{duplicationPenalty} pts</span>
+                                    </div>
+                                )}
+                                {unusedPenalty > 0 && (
+                                    <div className="score-breakdown-item">
+                                        <span className="breakdown-label" title="Unused Imports Penalty">Unused Imports Penalty</span>
+                                        <span className="breakdown-value penalty">-{unusedPenalty} pts</span>
+                                    </div>
+                                )}
+                                {complexityPenalty === 0 && lengthPenalty === 0 && nestingPenalty === 0 && duplicationPenalty === 0 && unusedPenalty === 0 && (
+                                    <div className="score-breakdown-item">
+                                        <span className="breakdown-label" title="Deductions">Deductions</span>
+                                        <span className="breakdown-value boost">None</span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
 
-                                    {frameworkSmells.map((item, idx) => (
-                                        <div key={`fw-${idx}`} style={{ display: 'flex', gap: '12px', padding: '12px', background: 'rgba(59, 130, 246, 0.05)', borderLeft: '4px solid #3b82f6', borderRadius: '4px' }}>
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                    <strong style={{ fontSize: '14px', color: '#3b82f6' }}>Framework Anti-pattern: {item.issue.type.replace('framework_', '').toUpperCase()}</strong>
-                                                    <span className="text-muted" style={{ fontSize: '12px' }}>Line {item.issue.line} in <code style={{ background: 'var(--bg-card)', padding: '2px 6px', borderRadius: '3px' }}>{item.filePath}</code></span>
+                        {/* What-If Playbook */}
+                        {whatIfs.length > 0 && (
+                            <div className="what-if-playbook">
+                                <h3 className="what-if-title">
+                                    <Zap size={16} strokeWidth={1.5} /> What-If Playbook
+                                </h3>
+                                <ul className="what-if-list">
+                                    {whatIfs.map((w, idx) => {
+                                        const currentPct = Math.max(0, Math.min(100, project.projectScore));
+                                        const proj = Math.min(project.projectScore + w.penalty, 100);
+                                        const gainPct = Math.max(0, proj - currentPct);
+                                        return (
+                                            <li key={idx} className="what-if-item">
+                                                <span className="what-if-action">{w.action}</span>
+                                                <div className="what-if-bar-row">
+                                                    <div className="what-if-track" aria-hidden="true">
+                                                        <div className="what-if-current" style={{ width: `${currentPct}%` }} />
+                                                        <div className="what-if-gain" style={{ width: `${gainPct}%` }} />
+                                                    </div>
+                                                    <span className="what-if-projected">
+                                                        Projected: <strong>{proj} (+{w.penalty} pts)</strong>
+                                                    </span>
                                                 </div>
-                                                <p style={{ margin: '6px 0 0', fontSize: '13px' }}>{item.issue.message}</p>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="project-right-col">
+                        <div className="glass-card ai-card">
+                            <h2 className="card-title">AI Insight</h2>
+                            <AIInsight explanation={project.aiExplanation} />
+                        </div>
+
+                        {/* ── Ranked Top Fixes ── */}
+                        {project.topFixes && project.topFixes.length > 0 && (
+                            <div className="glass-card top-fixes-section">
+                                <h2 className="card-title">
+                                    <Target size={16} strokeWidth={1.5} /> Prioritized Refactoring Plan
+                                </h2>
+                                <p className="section-subtitle">Ranked issues and recommended steps generated dynamically by structural models.</p>
+                                <div className="top-fixes-list">
+                                    {project.topFixes.map((fix) => (
+                                        <div key={fix.rank} className={`top-fix-item impact-${fix.impact.toLowerCase()}`}>
+                                            <div className="top-fix-rank">#{fix.rank}</div>
+                                            <div className="top-fix-body">
+                                                <div className="top-fix-header">
+                                                    <h3 className="top-fix-title">{fix.title}</h3>
+                                                    <span className={`impact-badge ${fix.impact.toLowerCase()}`}>
+                                                        {fix.impact} Impact
+                                                    </span>
+                                                </div>
+                                                <p className="top-fix-desc">{fix.description}</p>
                                             </div>
                                         </div>
                                     ))}
                                 </div>
                             </div>
                         )}
-                    </>
-                );
-            })()}
-
-            {/* ── Ranked Top Fixes Landing Panel (Stage 2) ── */}
-            {project.topFixes && project.topFixes.length > 0 && (
-                <div className="glass-card top-fixes-section">
-                    <h2 className="card-title">🎯 Prioritized Refactoring Plan</h2>
-                    <p className="section-subtitle">Ranked issues and recommended steps generated dynamically by structural models.</p>
-                    <div className="top-fixes-list">
-                        {project.topFixes.map((fix) => (
-                            <div key={fix.rank} className={`top-fix-item impact-${fix.impact.toLowerCase()}`}>
-                                <div className="top-fix-rank">#{fix.rank}</div>
-                                <div className="top-fix-body">
-                                    <div className="top-fix-header">
-                                        <h3 className="top-fix-title">{fix.title}</h3>
-                                        <span className={`impact-badge ${fix.impact.toLowerCase()}`}>
-                                            {fix.impact} Impact
-                                        </span>
-                                    </div>
-                                    <p className="top-fix-desc">{fix.description}</p>
-                                </div>
-                            </div>
-                        ))}
                     </div>
                 </div>
-            )}
 
-            {/* ── Score + AI ── */}
-            <div className="top-row">
-                <div className="glass-card score-card">
-                    <h2 className="card-title">Project Health</h2>
-                    <ScoreGauge score={project.projectScore} grade={project.projectGrade} />
-                    <p className="project-summary-text">{project.summary}</p>
-                    <div className="score-meta">
-                        <div className="score-meta-item">
-                            <span className="meta-label">Files</span>
-                            <span className="meta-value">{project.totalFiles}</span>
-                        </div>
-                        <div className="score-meta-item">
-                            <span className="meta-label">Functions</span>
-                            <span className="meta-value">{project.totalFunctions}</span>
-                        </div>
-                        <div className="score-meta-item">
-                            <span className="meta-label">Lines</span>
-                            <span className="meta-value">{project.totalLines.toLocaleString()}</span>
-                        </div>
-                    </div>
-
-                    {/* Explainable Scoring */}
-                    <div className="explainable-scoring-card">
-                        <h3 className="breakdown-title">Average Deductions per File</h3>
-                        <div className="score-breakdown-list">
-                            {complexityPenalty > 0 && (
-                                <div className="score-breakdown-item">
-                                    <span className="breakdown-label">Complexity Penalty</span>
-                                    <span className="breakdown-value penalty">-{complexityPenalty} pts</span>
-                                </div>
-                            )}
-                            {lengthPenalty > 0 && (
-                                <div className="score-breakdown-item">
-                                    <span className="breakdown-label">Function Length Penalty</span>
-                                    <span className="breakdown-value penalty">-{lengthPenalty} pts</span>
-                                </div>
-                            )}
-                            {nestingPenalty > 0 && (
-                                <div className="score-breakdown-item">
-                                    <span className="breakdown-label">Nesting Penalty</span>
-                                    <span className="breakdown-value penalty">-{nestingPenalty} pts</span>
-                                </div>
-                            )}
-                            {duplicationPenalty > 0 && (
-                                <div className="score-breakdown-item">
-                                    <span className="breakdown-label">Duplication Penalty</span>
-                                    <span className="breakdown-value penalty">-{duplicationPenalty} pts</span>
-                                </div>
-                            )}
-                            {unusedPenalty > 0 && (
-                                <div className="score-breakdown-item">
-                                    <span className="breakdown-label">Unused Imports Penalty</span>
-                                    <span className="breakdown-value penalty">-{unusedPenalty} pts</span>
-                                </div>
-                            )}
-                            {complexityPenalty === 0 && lengthPenalty === 0 && nestingPenalty === 0 && duplicationPenalty === 0 && unusedPenalty === 0 && (
-                                <div className="score-breakdown-item">
-                                    <span className="breakdown-label">Deductions</span>
-                                    <span className="breakdown-value boost">None</span>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* What-If Playbook */}
-                    {whatIfs.length > 0 && (
-                        <div className="what-if-playbook">
-                            <h3 className="what-if-title">⚡ What-If Playbook</h3>
-                            <ul className="what-if-list">
-                                {whatIfs.map((w, idx) => {
-                                    const proj = Math.min(project.projectScore + w.penalty, 100);
-                                    return (
-                                        <li key={idx} className="what-if-item">
-                                            <span>{w.action}</span>
-                                            <span className="what-if-projected">
-                                                Projected: <strong>{proj} (+{w.penalty} pts)</strong>
-                                            </span>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
-                    )}
-                </div>
-
-                <div className="glass-card ai-card" style={{ alignSelf: 'start' }}>
-                    <h2 className="card-title">AI Insight</h2>
-                    <AIInsight explanation={project.aiExplanation} />
-                </div>
-            </div>
-
-            {/* ── Category Scores ── */}
-            <div className="glass-card category-section">
-                <h2 className="card-title">
-                    <TrendingUp size={16} /> Category Breakdown
-                </h2>
-                <div className="category-bars">
-                    {catItems.map(cat => (
-                        <div key={cat.label} className="cat-bar-item">
-                            <div className="cat-bar-header">
-                                <span className="cat-bar-label">{cat.label}</span>
-                                <span className="cat-bar-score" style={{ color: barColor(cat.value) }}>
-                                    {getGrade(cat.value)} ({cat.value})
-                                </span>
-                            </div>
-                            <div className="cat-bar-track">
-                                <div className="cat-bar-fill" style={{ width: `${cat.value}%`, background: barColor(cat.value) }} />
-                            </div>
-                            <span className="cat-bar-hint">{cat.hint}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-
-            {/* ── Top Improvements ── */}
-            {project.topImprovements.length > 0 && (
-                <div className="glass-card improvements-section">
+                {/* ── Category Scores ── */}
+                <div className="glass-card category-section">
                     <h2 className="card-title">
-                        Here are the areas that would give you the biggest improvement
+                        <TrendingUp size={16} strokeWidth={1.5} /> Category Breakdown
                     </h2>
-                    <div className="improvements-list">
-                        {project.topImprovements.map((imp, i: number) => (
-                            <div key={i} className="improvement-item">
-                                <div className="improvement-rank">#{i + 1}</div>
-                                <div className="improvement-body">
-                                    <div className="improvement-area">{imp.area}</div>
-                                    <p className="improvement-desc">{imp.description}</p>
-                                    <div className="improvement-meta">
-                                        <span className="improvement-files">{imp.affectedFiles} file{imp.affectedFiles > 1 ? 's' : ''} affected</span>
-                                        <span className="improvement-gain">~+{imp.potentialGain} pts potential</span>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* ── Architectural Pattern Recognition ── */}
-            {project.detectedPatterns && project.detectedPatterns.length > 0 && (
-                <div className="glass-card patterns-section" style={{ maxWidth: '1100px', margin: '20px auto 0', padding: '24px' }}>
-                    <h2 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Code size={18} color="#3b82f6" /> Detected Architectural Patterns
-                    </h2>
-                    <p className="section-subtitle">Aurelin resolved project layout and imports to detect architectural patterns with confidence scores.</p>
-                    
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '16px', marginTop: '16px' }}>
-                        {project.detectedPatterns.map((pattern, idx: number) => (
-                            <div key={idx} style={{ padding: '16px', border: '1px solid var(--border)', borderRadius: '8px', background: 'var(--bg-card-hover)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <strong style={{ fontSize: '15px' }}>{pattern.name}</strong>
-                                    <span style={{
-                                        color: pattern.confidence >= 80 ? '#22c55e' : pattern.confidence >= 60 ? '#f59e0b' : '#f87171',
-                                        background: pattern.confidence >= 80 ? 'rgba(34, 197, 94, 0.1)' : pattern.confidence >= 60 ? 'rgba(245, 158, 11, 0.1)' : 'rgba(248, 113, 113, 0.1)',
-                                        padding: '2px 8px',
-                                        borderRadius: '12px',
-                                        fontSize: '11px',
-                                        fontWeight: 'bold',
-                                    }}>
-                                        {pattern.confidence}% Match
+                    <div className="category-bars">
+                        {catItems.map(cat => (
+                            <div key={cat.label} className="cat-bar-item">
+                                <div className="cat-bar-header">
+                                    <span className="cat-bar-label">{cat.label}</span>
+                                    <span className="cat-bar-score" style={{ color: barColor(cat.value) }}>
+                                        {getGrade(cat.value)} ({cat.value})
                                     </span>
                                 </div>
-                                <p style={{ fontSize: '13px', margin: 0, color: 'var(--text-muted)' }}>{pattern.description}</p>
-                                <div style={{ fontSize: '12px', marginTop: '4px' }}>
-                                    <div style={{ fontWeight: '600', marginBottom: '4px', color: 'var(--text)' }}>Evidence:</div>
-                                    <ul style={{ margin: 0, paddingLeft: '16px', listStyleType: 'disc', color: 'var(--text-muted)' }}>
-                                        {pattern.evidence.map((ev: string, i: number) => (
-                                            <li key={i} style={{ marginBottom: '2px' }}>{ev}</li>
-                                        ))}
-                                    </ul>
+                                <div className="cat-bar-track">
+                                    <div className="cat-bar-fill" style={{ width: `${cat.value}%`, background: barColor(cat.value) }} />
                                 </div>
+                                <span className="cat-bar-hint">{cat.hint}</span>
                             </div>
                         ))}
                     </div>
                 </div>
-            )}
 
-            {/* ── Architecture Insights (Stage 2) ── */}
-            {project.architectureInsights && (
-                <div className="architecture-grid">
-                    <div className="glass-card mermaid-card">
-                        <h2 className="card-title">🔌 Module Dependency Graph</h2>
-                        <p className="section-subtitle">Visualizing import couplings. Highlighted cycles and god modules are included.</p>
-                        <Mermaid chart={project.architectureInsights.mermaidGraph} />
-                    </div>
-
-                    <div className="glass-card insights-card">
-                        <h2 className="card-title">🔬 Structural Findings</h2>
-                        {(() => {
-                            const unsupportedNotice = getUnsupportedLanguageNotice(project.architectureInsights.unsupportedLanguages);
-                            const hasUnsupported = unsupportedNotice !== null;
-                            return (
-                                <>
-                                    {unsupportedNotice && (
-                                        <p className="insight-block-desc" style={{ marginBottom: '12px' }}>
-                                            {unsupportedNotice}
-                                        </p>
-                                    )}
-
-                                    {project.architectureInsights.cycles && project.architectureInsights.cycles.length > 0 ? (
-                                        <div className="insight-block danger">
-                                            <h3 className="insight-block-title">🔄 Circular Dependencies ({project.architectureInsights.cycles.length})</h3>
-                                            <p className="insight-block-desc">Cyclical imports make code brittle and hard to test. Consider breaking these loops:</p>
-                                            <ul className="cycles-list">
-                                                {project.architectureInsights.cycles.map((cycle: string[], idx: number) => (
-                                                    <li key={idx} className="cycle-item">
-                                                        {cycle.map((c: string) => c.split('/').pop()).join(' ➔ ')}
-                                                    </li>
-                                                ))}
-                                            </ul>
+                {/* ── Top Improvements ── */}
+                {project.topImprovements.length > 0 && (
+                    <div className="glass-card improvements-section">
+                        <h2 className="card-title">
+                            Here are the areas that would give you the biggest improvement
+                        </h2>
+                        <div className="improvements-list">
+                            {project.topImprovements.map((imp, i: number) => (
+                                <div key={i} className="improvement-item">
+                                    <div className="improvement-rank">#{i + 1}</div>
+                                    <div className="improvement-body">
+                                        <div className="improvement-area">{imp.area}</div>
+                                        <p className="improvement-desc">{imp.description}</p>
+                                        <div className="improvement-meta">
+                                            <span className="improvement-files">{imp.affectedFiles} file{imp.affectedFiles > 1 ? 's' : ''} affected</span>
+                                            <span className="improvement-gain">~+{imp.potentialGain} pts potential</span>
                                         </div>
-                                    ) : (
-                                        <div className="insight-block success">
-                                            <h3 className="insight-block-title">
-                                                {hasUnsupported
-                                                    ? '✓ No Circular Dependencies (Analyzed Files)'
-                                                    : '✓ No Circular Dependencies'}
-                                            </h3>
-                                            <p className="insight-block-desc">
-                                                {hasUnsupported
-                                                    ? 'No circular dependencies found among analyzed JavaScript/TypeScript files.'
-                                                    : 'All module imports flow in a clean, acyclic direction.'}
-                                            </p>
-                                        </div>
-                                    )}
-
-                                    {project.architectureInsights.godFiles && project.architectureInsights.godFiles.length > 0 && (
-                                        <div className="insight-block warning">
-                                            <h3 className="insight-block-title">⚖ God Files ({project.architectureInsights.godFiles.length})</h3>
-                                            <p className="insight-block-desc">Modules with very high complexity and coupling that act as central hubs:</p>
-                                            <ul className="god-files-list">
-                                                {project.architectureInsights.godFiles.map((file: string, idx: number) => (
-                                                    <li key={idx} className="god-file-item">
-                                                        <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-
-                                    {project.architectureInsights.deadCode && project.architectureInsights.deadCode.length > 0 && (
-                                        <div className="insight-block info">
-                                            <h3 className="insight-block-title">👻 Unreferenced Files ({project.architectureInsights.deadCode.length})</h3>
-                                            <p className="insight-block-desc">
-                                                {hasUnsupported
-                                                    ? 'Files not imported by any analyzed JavaScript/TypeScript module (excluding entry points):'
-                                                    : 'Files not imported by any other project module (excluding app entry points):'}
-                                            </p>
-                                            <ul className="dead-code-list">
-                                                {project.architectureInsights.deadCode.map((file: string, idx: number) => (
-                                                    <li key={idx} className="dead-code-item">
-                                                        <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    )}
-                                </>
-                            );
-                        })()}
-                    </div>
-                </div>
-            )}
-
-            {project.rootCauseClusters && project.rootCauseClusters.length > 0 && (
-                <div className="glass-card clusters-section">
-                    <h2 className="card-title">📁 Directory Issue Clusters</h2>
-                    <p className="section-subtitle">Groups of related issues identified within specific subdirectories.</p>
-                    <div className="clusters-grid">
-                        {project.rootCauseClusters.map((cluster, idx: number) => (
-                            <div key={idx} className="cluster-card-item">
-                                <div className="cluster-header">
-                                    <h3 className="cluster-folder">{cluster.folder}</h3>
-                                    <span className="cluster-badge">{cluster.issueCount} issue{cluster.issueCount > 1 ? 's' : ''}</span>
-                                </div>
-                                <div className="cluster-details">
-                                    <p className="cluster-tip">💡 {cluster.architecturalTip || 'Simplify code structure inside this directory.'}</p>
-                                    <div className="cluster-meta-info">
-                                        <strong>Affected files:</strong> {cluster.affectedFiles.join(', ')}
-                                    </div>
-                                    <div className="cluster-meta-info">
-                                        <strong>Refined categories:</strong> {cluster.categories.map((c: string) => c.replace(/_/g, ' ')).join(', ')}
                                     </div>
                                 </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
-
-            {/* ── File Breakdown ── */}
-            <div className="glass-card file-table-section" style={{ marginTop: '24px' }}>
-                <h2 className="card-title">File Breakdown</h2>
-                <div className="file-table-wrap">
-                    <table className="file-table">
-                        <thead>
-                            <tr>
-                                <th>File</th><th>Score</th><th>Grade</th><th>Mode</th><th>Top Insight</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {project.fileResults.map((file: FileResult, i: number) => (
-                                <tr key={i} className={(file.correctnessStatus === 'fail' || file.score < 60) ? 'row-warn' : ''}>
-                                    <td className="file-name">{file.filename}</td>
-                                    <td className="file-score">
-                                        {scoreIcon(file.score)}
-                                        <span style={{ color: barColor(file.score) }}>{file.score}</span>
-                                    </td>
-                                    <td>
-                                        <span className="file-grade-badge" style={{ color: gradeColor[file.grade], borderColor: `${gradeColor[file.grade]}40`, background: `${gradeColor[file.grade]}12` }}>
-                                            {file.grade}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span className={`mode-chip ${file.mode}`}>
-                                            {file.mode === 'deep' ? '🔬 Deep' : '⚡ Quick'}
-                                        </span>
-                                    </td>
-                                    <td className="file-top-issue">
-                                        {file.topIssue ?? '—'}
-                                    </td>
-                                </tr>
                             ))}
-                        </tbody>
-                    </table>
+                        </div>
+                    </div>
+                )}
+
+                {/* ── Architectural Pattern Recognition ── */}
+                {project.detectedPatterns && project.detectedPatterns.length > 0 && (
+                    <div className="glass-card patterns-section">
+                        <h2 className="card-title">
+                            <Code2 size={16} strokeWidth={1.5} color="var(--accent)" /> Detected Architectural Patterns
+                        </h2>
+                        <p className="section-subtitle">Aurelin resolved project layout and imports to detect architectural patterns with confidence scores.</p>
+
+                        <div className="patterns-grid">
+                            {project.detectedPatterns.map((pattern, idx: number) => {
+                                const tier = pattern.confidence >= 80 ? 'high' : pattern.confidence >= 60 ? 'medium' : 'low';
+                                return (
+                                    <div key={idx} className="pattern-card">
+                                        <div className="pattern-card-header">
+                                            <strong className="pattern-card-name">{pattern.name}</strong>
+                                            <span className={`pattern-confidence ${tier}`}>
+                                                {pattern.confidence}% Match
+                                            </span>
+                                        </div>
+                                        <p className="pattern-card-desc">{pattern.description}</p>
+                                        <div className="pattern-evidence">
+                                            <div className="pattern-evidence-label">Evidence:</div>
+                                            <ul className="pattern-evidence-list">
+                                                {pattern.evidence.map((ev: string, i: number) => (
+                                                    <li key={i}>{ev}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+
+                {/* ── Architecture Insights (Stage 2) ── */}
+                {project.architectureInsights && (
+                    <div className="architecture-grid">
+                        <div className="glass-card mermaid-card">
+                            <h2 className="card-title">
+                                <Network size={16} strokeWidth={1.5} /> Module Dependency Graph
+                            </h2>
+                            <p className="section-subtitle">Visualizing import couplings. Highlighted cycles and god modules are included.</p>
+                            <Mermaid
+                                chart={project.architectureInsights.mermaidGraph}
+                                filePaths={fileResults.map((f) => f.filename)}
+                                cycles={project.architectureInsights.cycles}
+                                godFiles={project.architectureInsights.godFiles}
+                            />
+                        </div>
+
+                        <div className="glass-card insights-card">
+                            <h2 className="card-title">
+                                <Microscope size={16} strokeWidth={1.5} /> Structural Findings
+                            </h2>
+                            {(() => {
+                                const unsupportedNotice = getUnsupportedLanguageNotice(project.architectureInsights.unsupportedLanguages);
+                                const hasUnsupported = unsupportedNotice !== null;
+                                return (
+                                    <>
+                                        {unsupportedNotice && (
+                                            <div className="unsupported-callout">
+                                                <Info size={16} strokeWidth={1.5} className="unsupported-callout-icon" />
+                                                <p className="unsupported-callout-text">{unsupportedNotice}</p>
+                                            </div>
+                                        )}
+
+                                        {project.architectureInsights.cycles && project.architectureInsights.cycles.length > 0 ? (
+                                            <div className="insight-block danger">
+                                                <h3 className="insight-block-title">
+                                                    <RefreshCw size={16} strokeWidth={1.5} /> Circular Dependencies ({project.architectureInsights.cycles.length})
+                                                </h3>
+                                                <p className="insight-block-desc">Cyclical imports make code brittle and hard to test. Consider breaking these loops:</p>
+                                                <ul className="cycles-list">
+                                                    {project.architectureInsights.cycles.map((cycle: string[], idx: number) => (
+                                                        <li key={idx} className="cycle-item">
+                                                            {cycle.map((c: string) => c.split('/').pop()).join(' → ')}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        ) : (
+                                            <div className="insight-block success">
+                                                <h3 className="insight-block-title">
+                                                    <CheckCircle2 size={16} strokeWidth={1.5} />{' '}
+                                                    {hasUnsupported
+                                                        ? 'No Circular Dependencies (Analyzed Files)'
+                                                        : 'No Circular Dependencies'}
+                                                </h3>
+                                                <p className="insight-block-desc">
+                                                    {hasUnsupported
+                                                        ? 'No circular dependencies found among analyzed JavaScript/TypeScript files.'
+                                                        : 'All module imports flow in a clean, acyclic direction.'}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {project.architectureInsights.godFiles && project.architectureInsights.godFiles.length > 0 && (
+                                            <div className="insight-block warning">
+                                                <h3 className="insight-block-title">
+                                                    <Scale size={16} strokeWidth={1.5} /> God Files ({project.architectureInsights.godFiles.length})
+                                                </h3>
+                                                <p className="insight-block-desc">Modules with very high complexity and coupling that act as central hubs:</p>
+                                                <ul className="god-files-list">
+                                                    {project.architectureInsights.godFiles.map((file: string, idx: number) => (
+                                                        <li key={idx} className="god-file-item">
+                                                            <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+
+                                        {project.architectureInsights.deadCode && project.architectureInsights.deadCode.length > 0 && (
+                                            <div className="insight-block info">
+                                                <h3 className="insight-block-title">
+                                                    <FileQuestion size={16} strokeWidth={1.5} /> Unreferenced Files ({project.architectureInsights.deadCode.length})
+                                                </h3>
+                                                <p className="insight-block-desc">
+                                                    {hasUnsupported
+                                                        ? 'Files not imported by any analyzed JavaScript/TypeScript module (excluding entry points):'
+                                                        : 'Files not imported by any other project module (excluding app entry points):'}
+                                                </p>
+                                                <ul className="dead-code-list">
+                                                    {project.architectureInsights.deadCode.map((file: string, idx: number) => (
+                                                        <li key={idx} className="dead-code-item">
+                                                            <strong>{file.split('/').pop()}</strong> <span className="text-muted">({file})</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                    </>
+                                );
+                            })()}
+                        </div>
+                    </div>
+                )}
+
+                {project.rootCauseClusters && project.rootCauseClusters.length > 0 && (
+                    <div className="glass-card clusters-section">
+                        <h2 className="card-title">
+                            <Folder size={16} strokeWidth={1.5} /> Directory Issue Clusters
+                        </h2>
+                        <p className="section-subtitle">Groups of related issues identified within specific subdirectories.</p>
+                        <div className="clusters-grid">
+                            {project.rootCauseClusters.map((cluster, idx: number) => (
+                                <div key={idx} className="cluster-card-item">
+                                    <div className="cluster-header">
+                                        <h3 className="cluster-folder">{cluster.folder}</h3>
+                                        <span className="cluster-badge">{cluster.issueCount} issue{cluster.issueCount > 1 ? 's' : ''}</span>
+                                    </div>
+                                    <div className="cluster-details">
+                                        <p className="cluster-tip">
+                                            <Lightbulb size={16} strokeWidth={1.5} className="cluster-tip-icon" />
+                                            <span>{cluster.architecturalTip || 'Simplify code structure inside this directory.'}</span>
+                                        </p>
+                                        <div className="cluster-meta-info">
+                                            <strong>Affected files:</strong> {cluster.affectedFiles.join(', ')}
+                                        </div>
+                                        <div className="cluster-meta-info">
+                                            <strong>Refined categories:</strong> {cluster.categories.map((c: string) => c.replace(/_/g, ' ')).join(', ')}
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {/* ── File Breakdown ── */}
+                <div className="glass-card file-table-section">
+                    <h2 className="card-title">File Breakdown</h2>
+                    <div className="file-table-wrap">
+                        <table className="file-table">
+                            <thead>
+                                <tr>
+                                    <th>File</th><th>Score</th><th>Grade</th><th>Mode</th><th>Top Insight</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {project.fileResults.map((file: FileResult, i: number) => {
+                                    const { base, parent } = formatFileDisplay(file.filename);
+                                    return (
+                                        <tr key={i} className={(file.correctnessStatus === 'fail' || file.score < 60) ? 'row-warn' : ''}>
+                                            <td className="file-name" title={file.filename}>
+                                                <div className="file-name-cell">
+                                                    <span className="file-basename">{base}</span>
+                                                    {parent && <span className="file-parent-path">{parent}</span>}
+                                                </div>
+                                            </td>
+                                            <td className="file-score">
+                                                {scoreIcon(file.score)}
+                                                <span style={{ color: barColor(file.score) }}>{file.score}</span>
+                                            </td>
+                                            <td>
+                                                <span className="file-grade-badge" style={gradeBadgeStyle(file.grade)}>
+                                                    {file.grade}
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span className={`mode-chip ${file.mode}`}>
+                                                    {file.mode === 'deep'
+                                                        ? <><Code2 size={14} strokeWidth={1.5} /> Deep</>
+                                                        : <><Zap size={14} strokeWidth={1.5} /> Quick</>}
+                                                </span>
+                                            </td>
+                                            <td className="file-top-issue" title={file.topIssue ?? undefined}>
+                                                <span className="file-top-issue-text">{file.topIssue ?? '—'}</span>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
 
-            {/* ── CTA ── */}
-            <div className="analyze-cta">
-                <button className="analyze-btn" onClick={() => router.push('/')}>
-                    <RefreshCw size={15} /> Analyze Another Project
-                </button>
-            </div>
+                {/* ── CTA ── */}
+                <div className="analyze-cta">
+                    <button className="analyze-btn" onClick={() => router.push('/')}>
+                        <RefreshCw size={16} strokeWidth={1.5} /> Analyze Another Project
+                    </button>
+                </div>
 
-            <footer className="cv-footer">Aurelin · AI-powered code health analysis</footer>
+                <footer className="cv-footer">Aurelin · AI-powered code health analysis</footer>
+            </div>
 
             {/* ── Share Modal ── */}
             {showShareModal && (
                 <div className="modal-overlay" onClick={() => setShowShareModal(false)}>
                     <div className="modal-card" onClick={e => e.stopPropagation()}>
                         <div className="modal-header">
-                            <span className="modal-title"><Share2 size={16} /> Share Report</span>
+                            <span className="modal-title"><Share2 size={16} strokeWidth={1.5} /> Share Report</span>
                             <button className="modal-close" onClick={() => setShowShareModal(false)}>
-                                <X size={16} />
+                                <X size={16} strokeWidth={1.5} />
                             </button>
                         </div>
 
@@ -780,7 +881,7 @@ export default function ProjectPage() {
                             <div className="modal-link-box">
                                 <span className="modal-link-text">{shareLink}</span>
                                 <button className="modal-copy-btn" onClick={copyLink}>
-                                    {copied ? <><Check size={13} /> Copied!</> : <><Share2 size={13} /> Copy</>}
+                                    {copied ? <><Check size={14} strokeWidth={1.5} /> Copied!</> : <><Share2 size={14} strokeWidth={1.5} /> Copy</>}
                                 </button>
                             </div>
                         ) : (
@@ -796,7 +897,7 @@ export default function ProjectPage() {
 
                         {!user && (
                             <p className="modal-signin-hint">
-                                💡 <Link href="/sign-in">Sign in</Link> to save this scan to your dashboard and track progress over time.
+                                <Lightbulb size={14} strokeWidth={1.5} /> <Link href="/sign-in">Sign in</Link> to save this scan to your dashboard and track progress over time.
                             </p>
                         )}
                     </div>

@@ -55,7 +55,7 @@ const FEATURES = [
   {
     icon: <TrendingUp size={16} strokeWidth={1.5} />,
     title: 'AI Coaching — Not Judging',
-    desc: 'Llama 3 70B starts with what\'s working, then suggests the most impactful improvement in plain language.',
+    desc: 'AI starts with what\'s working, then suggests the most impactful improvement in plain language.',
   },
 ];
 
