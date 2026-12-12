@@ -3362,6 +3362,78 @@ body {
   margin-top: 2px;
 }
 
+/* ─── Saved Scan Page (Pass 3) ──────────────────────────── */
+.report-status-wrap {
+  max-width: 1100px;
+  margin: 48px auto;
+  padding: 0 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.report-status-card {
+  max-width: 440px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 32px 24px;
+}
+
+.report-status-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.report-status-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.scan-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 4px 0 0;
+}
+
+.strengths-section {
+  border-left: 3px solid var(--success);
+}
+
+.strengths-title {
+  color: var(--success);
+}
+
+.strength-rank {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: var(--success-border);
+}
+
+.scan-cta {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.scan-cta-prompt {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
 @media (max-width: 1000px) {
   .architecture-grid {
     grid-template-columns: 1fr;

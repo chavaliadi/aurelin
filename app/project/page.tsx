@@ -37,43 +37,8 @@ import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandMark from '@/components/BrandMark';
 import Mermaid from '@/components/analyzer/Mermaid';
+import { formatFileDisplay, gradeBadgeStyle, scoreBarColor, getScoreGrade } from '@/components/analyzer/reportUtils';
 import { getUnsupportedLanguageNotice } from '@/lib/analyzer/honesty';
-
-function formatFileDisplay(filePath: string): { base: string; parent: string } {
-    const parts = filePath.split('/').filter(Boolean);
-    const base = parts.pop() ?? filePath;
-    const parent = parts.slice(-2).join('/');
-    return { base, parent };
-}
-
-function gradeBadgeStyle(grade: string) {
-    if (grade === 'Excellent') {
-        return {
-            color: 'var(--success)',
-            borderColor: 'var(--success-border)',
-            background: 'var(--success-soft)',
-        };
-    }
-    if (grade === 'Good') {
-        return {
-            color: 'var(--accent)',
-            borderColor: 'var(--accent-border)',
-            background: 'var(--accent-soft)',
-        };
-    }
-    if (grade === 'Fair') {
-        return {
-            color: 'var(--warn)',
-            borderColor: 'var(--warn-border)',
-            background: 'var(--warn-soft)',
-        };
-    }
-    return {
-        color: 'var(--danger)',
-        borderColor: 'var(--danger-border)',
-        background: 'var(--danger-soft)',
-    };
-}
 
 export default function ProjectPage() {
     const [project, setProject] = useState<ProjectResult | null>(null);
@@ -204,12 +169,7 @@ export default function ProjectPage() {
         { name: 'Function Length', penalty: lengthPenalty, action: 'Shorten longer functions' },
     ].filter(w => w.penalty > 0);
 
-    function getGrade(s: number): string {
-        if (s >= 90) return 'Excellent';
-        if (s >= 70) return 'Good';
-        if (s >= 50) return 'Fair';
-        return 'Critical';
-    }
+    const getGrade = getScoreGrade;
 
     const catItems = [
         { label: 'Readability', value: project.categoryScores.readability, hint: 'Nesting depth + function length' },
@@ -218,11 +178,7 @@ export default function ProjectPage() {
         { label: 'Structure', value: project.categoryScores.structure, hint: 'Function balance + file size' },
     ];
 
-    function barColor(v: number) {
-        if (v >= 80) return 'var(--success)';
-        if (v >= 60) return 'var(--warn)';
-        return 'var(--danger)';
-    }
+    const barColor = scoreBarColor;
 
     function scoreIcon(score: number) {
         if (score >= 80) return <ChevronUp size={14} strokeWidth={1.5} color="var(--success)" />;

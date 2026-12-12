@@ -202,6 +202,10 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
                     startOnLoad: false,
                     theme: theme === 'light' ? 'default' : 'dark',
                     securityLevel: 'strict',
+                    htmlLabels: false,
+                    flowchart: {
+                        htmlLabels: false,
+                    },
                     themeVariables: {
                         background: bg,
                         primaryColor: surfaceRaised,
