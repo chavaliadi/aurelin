@@ -22,9 +22,9 @@ function getStatus(value: number, warnAt: number, badAt: number): 'ok' | 'warn' 
 }
 
 const statusColors = {
-    ok: { color: '#22c55e', bg: '#22c55e12' },
-    warn: { color: '#f59e0b', bg: '#f59e0b12' },
-    bad: { color: '#ef4444', bg: '#ef444412' },
+    ok: { color: 'var(--success)', bg: 'var(--success-soft)', border: 'var(--success-border)' },
+    warn: { color: 'var(--warn)', bg: 'var(--warn-soft)', border: 'var(--warn-border)' },
+    bad: { color: 'var(--danger)', bg: 'var(--danger-soft)', border: 'var(--danger-border)' },
 };
 
 export default function MetricsGrid({ metrics }: MetricsGridProps) {
@@ -33,42 +33,42 @@ export default function MetricsGrid({ metrics }: MetricsGridProps) {
             label: 'Avg Complexity',
             value: metrics.avgCyclomaticComplexity,
             sublabel: `Max: ${metrics.maxCyclomaticComplexity}`,
-            icon: <Zap size={18} />,
+            icon: <Zap size={16} strokeWidth={1.5} />,
             status: getStatus(metrics.avgCyclomaticComplexity, 7, 12),
         },
         {
             label: 'Max Nesting',
             value: metrics.maxNestingDepth,
             sublabel: 'Block depth',
-            icon: <GitBranch size={18} />,
+            icon: <GitBranch size={16} strokeWidth={1.5} />,
             status: getStatus(metrics.maxNestingDepth, 4, 6),
         },
         {
             label: 'Avg Fn Length',
             value: `${metrics.avgFunctionLength} lines`,
             sublabel: `Max: ${metrics.maxFunctionLength} lines`,
-            icon: <Layers size={18} />,
+            icon: <Layers size={16} strokeWidth={1.5} />,
             status: getStatus(metrics.avgFunctionLength, 30, 60),
         },
         {
             label: 'Duplication',
             value: `${metrics.duplicationPercentage}%`,
             sublabel: 'Of code blocks',
-            icon: <Copy size={18} />,
+            icon: <Copy size={16} strokeWidth={1.5} />,
             status: getStatus(metrics.duplicationPercentage, 15, 30),
         },
         {
             label: 'Unused Imports',
             value: metrics.unusedImportCount,
             sublabel: 'Dead imports',
-            icon: <FileX size={18} />,
+            icon: <FileX size={16} strokeWidth={1.5} />,
             status: getStatus(metrics.unusedImportCount, 2, 5),
         },
         {
             label: 'Total Functions',
             value: metrics.totalFunctions,
             sublabel: `${metrics.totalLines} total lines`,
-            icon: <Code2 size={18} />,
+            icon: <Code2 size={16} strokeWidth={1.5} />,
             status: 'ok',
         },
     ];
@@ -81,7 +81,7 @@ export default function MetricsGrid({ metrics }: MetricsGridProps) {
                     <div
                         key={card.label}
                         className="metric-card"
-                        style={{ background: style.bg, borderColor: `${style.color}30` }}
+                        style={{ background: style.bg, borderColor: style.border }}
                     >
                         <div className="metric-icon" style={{ color: style.color }}>
                             {card.icon}

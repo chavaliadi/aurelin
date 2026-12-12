@@ -4,9 +4,10 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { upload } from '@vercel/blob/client';
 import { useUser, UserButton } from '@clerk/nextjs';
-import { Loader2, Zap, ShieldCheck, TrendingUp, ChevronRight, Upload, FileCode, BarChart2, LogIn } from 'lucide-react';
+import { Loader2, Zap, ShieldCheck, TrendingUp, ChevronRight, Upload, FileCode, BarChart2, LogIn, Code2 } from 'lucide-react';
 import type { AnalysisResult } from '@/lib/analyzer/types';
 import ThemeToggle from '@/components/ThemeToggle';
+import BrandMark from '@/components/BrandMark';
 
 // ─── Language config ──────────────────────────────────────────────────────────
 
@@ -42,17 +43,17 @@ const PLACEHOLDERS: Record<string, string> = {
 
 const FEATURES = [
   {
-    icon: <Zap size={20} />,
+    icon: <Zap size={16} strokeWidth={1.5} />,
     title: 'Deep Analysis for JS/TS',
     desc: 'Real AST-based metrics — cyclomatic complexity, nesting depth, duplication. Not AI guessing.',
   },
   {
-    icon: <ShieldCheck size={20} />,
+    icon: <ShieldCheck size={16} strokeWidth={1.5} />,
     title: 'Quick Scan for Any Language',
     desc: 'Python, Go, Java, C++, Rust, C# and more. Pattern-based health check that works for any stack.',
   },
   {
-    icon: <TrendingUp size={20} />,
+    icon: <TrendingUp size={16} strokeWidth={1.5} />,
     title: 'AI Coaching — Not Judging',
     desc: 'Llama 3 70B starts with what\'s working, then suggests the most impactful improvement in plain language.',
   },
@@ -176,8 +177,8 @@ export default function HomePage() {
       {/* ── Navbar ───────────────────────────────────────────────────── */}
       <nav className="cv-nav">
         <div className="cv-nav-logo" onClick={() => router.push('/')}>
-          <span className="cv-logo-dot" />
-          Aurelin
+          <BrandMark size={16} />
+          <span>Aurelin</span>
         </div>
         <div className="cv-nav-actions">
           <span className="cv-nav-badge">Beta</span>
@@ -186,13 +187,13 @@ export default function HomePage() {
             user ? (
               <>
                 <button className="nav-back-btn" onClick={() => router.push('/dashboard')}>
-                  <BarChart2 size={14} /> Dashboard
+                  <BarChart2 size={16} strokeWidth={1.5} /> Dashboard
                 </button>
                 <UserButton afterSignOutUrl="/" />
               </>
             ) : (
               <button className="nav-back-btn" onClick={() => router.push('/sign-in')}>
-                <LogIn size={14} /> Sign In
+                <LogIn size={16} strokeWidth={1.5} /> Sign In
               </button>
             )
           )}
@@ -202,12 +203,10 @@ export default function HomePage() {
       {/* ── Hero ─────────────────────────────────────────────────────── */}
       <section className="hero-section">
         <div className="hero-chip">
-          <Zap size={13} /> Code Health · Multi-Language · AI Insights
+          <Code2 size={14} strokeWidth={1.5} /> Code Health · Multi-Language · AI Insights
         </div>
         <h1 className="hero-title">
-          Know Your Code&apos;s
-          <br />
-          <span className="hero-gradient">Health Score</span>
+          Know Your Code&apos;s Health Score
         </h1>
         <p className="hero-sub">
           Deep analysis for JS/TS projects. Quick scan for Python, Go, Java, C++, Rust and more.
@@ -224,13 +223,13 @@ export default function HomePage() {
             className={`tab-btn ${tab === 'paste' ? 'active' : ''}`}
             onClick={() => setTab('paste')}
           >
-            <FileCode size={15} /> Paste Code
+            <FileCode size={16} strokeWidth={1.5} /> Paste Code
           </button>
           <button
             className={`tab-btn ${tab === 'zip' ? 'active' : ''}`}
             onClick={() => setTab('zip')}
           >
-            <Upload size={15} /> Upload ZIP
+            <Upload size={16} strokeWidth={1.5} /> Upload ZIP
           </button>
         </div>
 
@@ -241,7 +240,7 @@ export default function HomePage() {
               {/* Deep mode section */}
               <div className="lang-group">
                 <span className="lang-group-label">
-                  🔬 Deep Analysis
+                  <Code2 size={14} strokeWidth={1.5} /> Deep Analysis
                 </span>
                 <div className="lang-toggle">
                   {DEEP_LANGS.map(l => (
@@ -259,7 +258,7 @@ export default function HomePage() {
               {/* Quick scan section */}
               <div className="lang-group">
                 <span className="lang-group-label">
-                  ⚡ Quick Scan
+                  <Zap size={14} strokeWidth={1.5} /> Quick Scan
                 </span>
                 <div className="lang-toggle">
                   {QUICK_LANGS.map(l => (
@@ -289,16 +288,16 @@ export default function HomePage() {
 
             <button className="analyze-btn" onClick={handleAnalyze} disabled={loading}>
               {loading ? (
-                <><Loader2 size={16} className="spin" /> Analyzing…</>
+                <><Loader2 size={16} strokeWidth={1.5} className="spin" /> Analyzing…</>
               ) : (
-                <>Analyze Code <ChevronRight size={16} /></>
+                <>Analyze Code <ChevronRight size={16} strokeWidth={1.5} /></>
               )}
             </button>
 
             <p className="analyzer-hint">
               {isDeep
-                ? '🔬 Deep Analysis — includes syntax-aware correctness gate for JS/TS'
-                : '⚡ Quick Scan — structural health check (+ syntax gate for Python/Go)'}
+                ? <><Code2 size={14} strokeWidth={1.5} /> Deep Analysis — includes syntax-aware correctness gate for JS/TS</>
+                : <><Zap size={14} strokeWidth={1.5} /> Quick Scan — structural health check (+ syntax gate for Python/Go)</>}
               {' · '}Max 100KB
             </p>
           </>
@@ -353,8 +352,8 @@ export default function HomePage() {
             </div>
 
             <div className="zip-mode-info">
-              <div className="zip-mode-chip deep">🔬 JS/TS files get Deep Analysis</div>
-              <div className="zip-mode-chip quick">⚡ All other languages get Quick Scan</div>
+              <div className="zip-mode-chip deep"><Code2 size={14} strokeWidth={1.5} /> JS/TS files get Deep Analysis</div>
+              <div className="zip-mode-chip quick"><Zap size={14} strokeWidth={1.5} /> All other languages get Quick Scan</div>
             </div>
 
             {error && <p className="analyzer-error">{error}</p>}
@@ -365,9 +364,9 @@ export default function HomePage() {
               disabled={loading || !zipFile}
             >
               {loading ? (
-                <><Loader2 size={16} className="spin" /> Analyzing Project…</>
+                <><Loader2 size={16} strokeWidth={1.5} className="spin" /> Analyzing Project…</>
               ) : (
-                <>Analyze Project <ChevronRight size={16} /></>
+                <>Analyze Project <ChevronRight size={16} strokeWidth={1.5} /></>
               )}
             </button>
 

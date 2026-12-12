@@ -49,14 +49,14 @@ export default function AIInsight({ explanation, model }: AIInsightProps) {
     const displayed = progress.text === summary ? summary.slice(0, progress.len) : '';
 
     const effortColor =
-        effort.toLowerCase().startsWith('low') ? '#22c55e' :
-            effort.toLowerCase().startsWith('medium') ? '#f59e0b' :
-                '#ef4444';
+        effort.toLowerCase().startsWith('low') ? 'var(--success)' :
+            effort.toLowerCase().startsWith('medium') ? 'var(--warn)' :
+                'var(--danger)';
 
     return (
         <div className="ai-insight-card">
             <div className="ai-insight-header">
-                <Bot size={18} color="#818cf8" />
+                <Bot size={16} strokeWidth={1.5} className="icon-muted" />
                 <span>AI Engineering Insight</span>
                 {model && <span className="ai-badge">{model}</span>}
             </div>

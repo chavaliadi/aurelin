@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Issue, Severity } from '@/lib/analyzer/types';
-import { AlertTriangle, AlertCircle, Zap, Copy, Layers, FileX, Sparkles } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Zap, Copy, Layers, FileX, Sparkles, Wrench, Target } from 'lucide-react';
 import SuggestFixModal from './SuggestFixModal';
 
 interface IssueListProps {
@@ -14,17 +14,17 @@ interface IssueListProps {
 }
 
 const severityConfig: Record<Severity, { label: string; color: string; bg: string }> = {
-    high: { label: 'Worth Fixing', color: '#f87171', bg: '#ef444412' },
-    medium: { label: 'Nice to Fix', color: '#fbbf24', bg: '#f59e0b12' },
-    low: { label: 'Minor Polish', color: '#9ca3af', bg: '#6b728012' },
+    high: { label: 'Worth Fixing', color: 'var(--danger)', bg: 'var(--danger-soft)' },
+    medium: { label: 'Nice to Fix', color: 'var(--warn)', bg: 'var(--warn-soft)' },
+    low: { label: 'Minor Polish', color: 'var(--text-muted)', bg: 'var(--surface-raised)' },
 };
 
 const typeIcons: Record<string, React.ReactNode> = {
-    complexity: <Zap size={15} />,
-    length: <Layers size={15} />,
-    nesting: <AlertTriangle size={15} />,
-    duplication: <Copy size={15} />,
-    unused_imports: <FileX size={15} />,
+    complexity: <Zap size={16} strokeWidth={1.5} />,
+    length: <Layers size={16} strokeWidth={1.5} />,
+    nesting: <AlertTriangle size={16} strokeWidth={1.5} />,
+    duplication: <Copy size={16} strokeWidth={1.5} />,
+    unused_imports: <FileX size={16} strokeWidth={1.5} />,
 };
 
 const typeLabels: Record<string, string> = {
@@ -46,7 +46,7 @@ export default function IssueList({ issues, code = '', language = 'ts', estimate
     if (issues.length === 0) {
         return (
             <div className="issue-list-empty">
-                <AlertCircle size={20} color="#22c55e" />
+                <AlertCircle size={16} strokeWidth={1.5} />
                 <span>Looks great — no refinements needed here!</span>
             </div>
         );
@@ -59,7 +59,6 @@ export default function IssueList({ issues, code = '', language = 'ts', estimate
     const renderIssue = (issue: Issue, idx: number) => {
         const sev = severityConfig[issue.severity];
         const canSuggest = SUGGEST_FIX_TYPES.has(issue.type);
-        const priorityBadge = issue.priority === 'quick-win' ? '⚡ Quick Win' : '🔧 Structural';
 
         return (
             <div
@@ -73,11 +72,13 @@ export default function IssueList({ issues, code = '', language = 'ts', estimate
                         {typeLabels[issue.type] ?? issue.type}
                     </span>
                     <span className="issue-priority-badge">
-                        {priorityBadge}
+                        {issue.priority === 'quick-win'
+                            ? <><Zap size={14} strokeWidth={1.5} /> Quick Win</>
+                            : <><Wrench size={14} strokeWidth={1.5} /> Structural</>}
                     </span>
                     {issue.confidence !== undefined && (
                         <span className={`issue-confidence-badge ${(issue.confidence ?? 100) >= 90 ? 'high' : 'medium'}`} title={`Confidence: ${issue.confidence}% (Method: ${issue.method || 'Unknown'})`}>
-                            🎯 {issue.confidence}% ({issue.method || 'Static'})
+                            <Target size={14} strokeWidth={1.5} /> {issue.confidence}% ({issue.method || 'Static'})
                         </span>
                     )}
                     <span className="issue-severity" style={{ color: sev.color }}>
@@ -95,7 +96,7 @@ export default function IssueList({ issues, code = '', language = 'ts', estimate
                                 : 'Available for JS/TS Deep Analysis only'}
                             aria-disabled={!isDeep}
                         >
-                            <Sparkles size={12} />
+                            <Sparkles size={14} strokeWidth={1.5} />
                             Suggest Fix
                         </button>
                     )}
@@ -110,8 +111,8 @@ export default function IssueList({ issues, code = '', language = 'ts', estimate
             <div className="issue-list">
                 {estimatedImprovement && estimatedImprovement > 0 && (
                     <div className="estimated-improvement-banner">
-                        <span style={{ fontWeight: 500 }}>Estimated improvement if quick wins are addressed:</span>
-                        <span style={{ fontSize: '16px', fontWeight: 600, color: '#22c55e' }}>+{estimatedImprovement.toFixed(1)} pts</span>
+                        <span className="estimated-improvement-label">Estimated improvement if quick wins are addressed:</span>
+                        <span className="estimated-improvement-value">+{estimatedImprovement.toFixed(1)} pts</span>
                     </div>
                 )}
 

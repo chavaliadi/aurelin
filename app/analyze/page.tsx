@@ -9,7 +9,8 @@ import IssueList from '@/components/analyzer/IssueList';
 import MetricsGrid from '@/components/analyzer/MetricsGrid';
 import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
-import { ArrowLeft, RefreshCw, BarChart2, LogIn } from 'lucide-react';
+import BrandMark from '@/components/BrandMark';
+import { ArrowLeft, RefreshCw, BarChart2, LogIn, Code2, Zap, AlertTriangle } from 'lucide-react';
 
 type StoredAnalysis = {
     result: AnalysisResult;
@@ -124,11 +125,11 @@ export default function AnalyzePage() {
         return 'Critical';
     };
 
-    const dimensionColors: Record<Grade, string> = {
-        Excellent: '#22c55e',
-        Good: '#3b82f6',
-        Fair: '#f59e0b',
-        Critical: '#ef4444',
+    const dimensionColors: Record<Grade, { color: string; bg: string; border: string }> = {
+        Excellent: { color: 'var(--success)', bg: 'var(--success-soft)', border: 'var(--success-border)' },
+        Good: { color: 'var(--accent)', bg: 'var(--accent-soft)', border: 'var(--accent-border)' },
+        Fair: { color: 'var(--warn)', bg: 'var(--warn-soft)', border: 'var(--warn-border)' },
+        Critical: { color: 'var(--danger)', bg: 'var(--danger-soft)', border: 'var(--danger-border)' },
     };
 
     return (
@@ -136,25 +137,25 @@ export default function AnalyzePage() {
             {/* ── Navbar ─────────────────────────────────────────────── */}
             <nav className="cv-nav">
                 <div className="cv-nav-logo" onClick={() => router.push('/')}>
-                    <span className="cv-logo-dot" />
-                    Aurelin
+                    <BrandMark size={16} />
+                    <span>Aurelin</span>
                 </div>
                 <div className="cv-nav-actions">
                     <button className="nav-back-btn" onClick={() => router.push('/')}>
-                        <ArrowLeft size={14} /> New Analysis
+                        <ArrowLeft size={16} strokeWidth={1.5} /> New Analysis
                     </button>
                     <ThemeToggle />
                     {isLoaded && (
                         user ? (
                             <>
                                 <button className="nav-back-btn" onClick={() => router.push('/dashboard')}>
-                                    <BarChart2 size={14} /> Dashboard
+                                    <BarChart2 size={16} strokeWidth={1.5} /> Dashboard
                                 </button>
                                 <UserButton afterSignOutUrl="/" />
                             </>
                         ) : (
                             <button className="nav-back-btn" onClick={() => router.push('/sign-in')}>
-                                <LogIn size={14} /> Sign In
+                                <LogIn size={16} strokeWidth={1.5} /> Sign In
                             </button>
                         )
                     )}
@@ -163,10 +164,12 @@ export default function AnalyzePage() {
 
             {/* ── Page Header ────────────────────────────────────────── */}
             <div className="analyze-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div className="analyze-header-left">
                     <h1 className="analyze-title">Analysis Report</h1>
                     <span className={`mode-badge mode-${languageMode}`}>
-                        {languageMode === 'deep' ? '🔬 Deep Structural Analysis' : '⚡ Quick Structural Scan'}
+                        {languageMode === 'deep'
+                            ? <><Code2 size={14} strokeWidth={1.5} /> Deep Structural Analysis</>
+                            : <><Zap size={14} strokeWidth={1.5} /> Quick Structural Scan</>}
                     </span>
                 </div>
                 <div className="analyze-issue-summary">
@@ -284,7 +287,7 @@ export default function AnalyzePage() {
                     {/* What-If Playbook */}
                     {whatIfs.length > 0 && correctness.status !== 'fail' && (
                         <div className="what-if-playbook">
-                            <h3 className="what-if-title">⚡ What-If Playbook</h3>
+                            <h3 className="what-if-title"><Zap size={14} strokeWidth={1.5} /> What-If Playbook</h3>
                             <ul className="what-if-list">
                                 {whatIfs.map((w, idx) => {
                                     const rawProj = result.score + w.penalty;
@@ -304,7 +307,8 @@ export default function AnalyzePage() {
 
                     {languageMode === 'quick' && correctness.status === 'unknown' && (
                         <div className="quick-scan-note">
-                            ⚠️ This score reflects structure only. Syntax errors and runtime issues were not validated.
+                            <AlertTriangle size={16} strokeWidth={1.5} />
+                            <span>This score reflects structure only. Syntax errors and runtime issues were not validated.</span>
                         </div>
                     )}
                 </div>
@@ -323,7 +327,7 @@ export default function AnalyzePage() {
                     <div className="dimension-card">
                         <div className="dimension-header">
                             <h4>Readability</h4>
-                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(readabilityScore)], borderColor: `${dimensionColors[getGrade(readabilityScore)]}40`, background: `${dimensionColors[getGrade(readabilityScore)]}12` }}>
+                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(readabilityScore)].color, borderColor: dimensionColors[getGrade(readabilityScore)].border, background: dimensionColors[getGrade(readabilityScore)].bg }}>
                                 {getGrade(readabilityScore)} <span className="dimension-score">({readabilityScore})</span>
                             </span>
                         </div>
@@ -332,7 +336,7 @@ export default function AnalyzePage() {
                     <div className="dimension-card">
                         <div className="dimension-header">
                             <h4>Maintainability</h4>
-                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(maintainabilityScore)], borderColor: `${dimensionColors[getGrade(maintainabilityScore)]}40`, background: `${dimensionColors[getGrade(maintainabilityScore)]}12` }}>
+                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(maintainabilityScore)].color, borderColor: dimensionColors[getGrade(maintainabilityScore)].border, background: dimensionColors[getGrade(maintainabilityScore)].bg }}>
                                 {getGrade(maintainabilityScore)} <span className="dimension-score">({maintainabilityScore})</span>
                             </span>
                         </div>
@@ -341,7 +345,7 @@ export default function AnalyzePage() {
                     <div className="dimension-card">
                         <div className="dimension-header">
                             <h4>Cleanliness</h4>
-                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(cleanlinessScore)], borderColor: `${dimensionColors[getGrade(cleanlinessScore)]}40`, background: `${dimensionColors[getGrade(cleanlinessScore)]}12` }}>
+                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(cleanlinessScore)].color, borderColor: dimensionColors[getGrade(cleanlinessScore)].border, background: dimensionColors[getGrade(cleanlinessScore)].bg }}>
                                 {getGrade(cleanlinessScore)} <span className="dimension-score">({cleanlinessScore})</span>
                             </span>
                         </div>
@@ -350,7 +354,7 @@ export default function AnalyzePage() {
                     <div className="dimension-card">
                         <div className="dimension-header">
                             <h4>Structure</h4>
-                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(structureScore)], borderColor: `${dimensionColors[getGrade(structureScore)]}40`, background: `${dimensionColors[getGrade(structureScore)]}12` }}>
+                            <span className="dimension-grade" style={{ color: dimensionColors[getGrade(structureScore)].color, borderColor: dimensionColors[getGrade(structureScore)].border, background: dimensionColors[getGrade(structureScore)].bg }}>
                                 {getGrade(structureScore)} <span className="dimension-score">({structureScore})</span>
                             </span>
                         </div>
