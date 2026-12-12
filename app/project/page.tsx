@@ -329,7 +329,9 @@ export default function ProjectPage() {
                         <span className="pill pill-clean">{project.totalFiles} files</span>
                         <span className="pill pill-clean">{project.totalLines.toLocaleString()} lines</span>
                         {project.topImprovements.length > 0 && (
-                            <span className="pill pill-medium">{project.topImprovements.length} areas to improve</span>
+                            <span className="pill pill-medium">
+                                {project.topImprovements.length} {project.topImprovements.length === 1 ? 'area' : 'areas'} to improve
+                            </span>
                         )}
                         {user ? (
                             <button className="share-trigger-btn" onClick={() => setShowShareModal(true)}>
@@ -521,15 +523,13 @@ export default function ProjectPage() {
                                         return (
                                             <li key={idx} className="what-if-item">
                                                 <span className="what-if-action">{w.action}</span>
-                                                <div className="what-if-bar-row">
-                                                    <div className="what-if-track" aria-hidden="true">
-                                                        <div className="what-if-current" style={{ width: `${currentPct}%` }} />
-                                                        <div className="what-if-gain" style={{ width: `${gainPct}%` }} />
-                                                    </div>
-                                                    <span className="what-if-projected">
-                                                        Projected: <strong>{proj} (+{w.penalty} pts)</strong>
-                                                    </span>
+                                                <div className="what-if-track" aria-hidden="true">
+                                                    <div className="what-if-current" style={{ width: `${currentPct}%` }} />
+                                                    <div className="what-if-gain" style={{ width: `${gainPct}%` }} />
                                                 </div>
+                                                <span className="what-if-projected">
+                                                    Projected: <strong>{proj} (+{w.penalty} pts)</strong>
+                                                </span>
                                             </li>
                                         );
                                     })}
@@ -811,8 +811,10 @@ export default function ProjectPage() {
                                                 </div>
                                             </td>
                                             <td className="file-score">
-                                                {scoreIcon(file.score)}
-                                                <span style={{ color: barColor(file.score) }}>{file.score}</span>
+                                                <span className="file-score-inner">
+                                                    {scoreIcon(file.score)}
+                                                    <span style={{ color: barColor(file.score) }}>{file.score}</span>
+                                                </span>
                                             </td>
                                             <td>
                                                 <span className="file-grade-badge" style={gradeBadgeStyle(file.grade)}>

@@ -9,10 +9,10 @@ interface MermaidProps {
     godFiles?: string[];
 }
 
-const emptySubscribe = () => () => {};
+const emptySubscribe = () => () => { };
 
 function subscribeTheme(callback: () => void) {
-    if (typeof document === 'undefined') return () => {};
+    if (typeof document === 'undefined') return () => { };
     const observer = new MutationObserver(callback);
     observer.observe(document.documentElement, {
         attributes: true,
@@ -43,7 +43,11 @@ function toParentFileLabel(filePath: string): string {
 }
 
 function escapeMermaidLabel(label: string): string {
-    return label.replace(/"/g, "'");
+    return label
+        .replace(/&/g, '#amp;')
+        .replace(/</g, '#lt;')
+        .replace(/>/g, '#gt;')
+        .replace(/"/g, '#quot;');
 }
 
 function readCssToken(styles: CSSStyleDeclaration, name: string): string {
@@ -112,8 +116,13 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
         return { cleanIdToPath, cycleNodeIds, cycleEdges, godNodeIds };
     }, [filePaths, cycles, godFiles]);
 
+    const hasEdges = useMemo(
+        () => /^\s*[A-Za-z0-9_]+\s*-->\s*[A-Za-z0-9_]+\s*$/m.test(chart),
+        [chart]
+    );
+
     useEffect(() => {
-        if (!isClient || !ref.current || !chart) return;
+        if (!isClient || !ref.current || !chart || !hasEdges) return;
 
         let isMounted = true;
         const id = 'mermaid_' + Math.random().toString(36).slice(2, 9);
@@ -192,7 +201,7 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
                 mermaid.initialize({
                     startOnLoad: false,
                     theme: theme === 'light' ? 'default' : 'dark',
-                    securityLevel: 'loose',
+                    securityLevel: 'strict',
                     themeVariables: {
                         background: bg,
                         primaryColor: surfaceRaised,
@@ -223,10 +232,14 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
         return () => {
             isMounted = false;
         };
-    }, [chart, isClient, theme, graphMeta]);
+    }, [chart, isClient, theme, graphMeta, hasEdges]);
 
     if (!isClient) {
         return <div className="mermaid-placeholder">Initializing graph...</div>;
+    }
+
+    if (!hasEdges) {
+        return <div className="mermaid-empty">No coupled imports found</div>;
     }
 
     if (err) {

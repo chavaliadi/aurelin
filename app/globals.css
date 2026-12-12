@@ -1482,13 +1482,16 @@ body {
 }
 
 .file-score {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   font-family: var(--font-mono), monospace;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: 13px;
+}
+
+.file-score-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .file-grade-badge {
@@ -2581,18 +2584,12 @@ body {
   line-height: 1.35;
 }
 
-.what-if-bar-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .what-if-track {
-  flex: 1;
-  min-width: 48px;
+  width: 100%;
   height: 6px;
   border-radius: 999px;
-  background: var(--surface-raised);
+  background: var(--surface);
+  border: 1px solid var(--border);
   overflow: hidden;
   display: flex;
 }
@@ -2600,11 +2597,15 @@ body {
 .what-if-current {
   height: 100%;
   background: var(--text-muted);
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .what-if-gain {
   height: 100%;
   background: var(--success);
+  min-width: 2px;
+  flex-shrink: 0;
 }
 
 .what-if-projected {
@@ -3047,13 +3048,26 @@ body {
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 20px;
   margin-top: 20px;
+  align-items: start;
 }
 
 .mermaid-card {
   display: flex;
   flex-direction: column;
-  min-height: 400px;
   min-width: 0;
+}
+
+.mermaid-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
 }
 
 .mermaid-container {
@@ -3209,10 +3223,21 @@ body {
   gap: 8px;
 }
 
-.insight-block.danger .insight-block-title { color: var(--danger); }
-.insight-block.warning .insight-block-title { color: var(--warn); }
-.insight-block.success .insight-block-title { color: var(--success); }
-.insight-block.info .insight-block-title { color: var(--accent); }
+.insight-block.danger .insight-block-title {
+  color: var(--danger);
+}
+
+.insight-block.warning .insight-block-title {
+  color: var(--warn);
+}
+
+.insight-block.success .insight-block-title {
+  color: var(--success);
+}
+
+.insight-block.info .insight-block-title {
+  color: var(--accent);
+}
 
 .insight-block-desc {
   font-size: 12.5px;
@@ -3225,7 +3250,9 @@ body {
   margin-bottom: 0;
 }
 
-.cycles-list, .god-files-list, .dead-code-list {
+.cycles-list,
+.god-files-list,
+.dead-code-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -3234,7 +3261,9 @@ body {
   gap: 6px;
 }
 
-.cycle-item, .god-file-item, .dead-code-item {
+.cycle-item,
+.god-file-item,
+.dead-code-item {
   font-size: 12px;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
