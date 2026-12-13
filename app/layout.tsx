@@ -1,11 +1,21 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Outfit } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import { ConvexClientProvider } from '@/app/ConvexClientProvider';
 import { ClerkProvider } from '@clerk/nextjs'
 import Provider from "./provider";
 
-const outfit = Outfit({ subsets: ['latin'], weight: ['400', '700'] });
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  variable: '--font-mono',
+});
 
 export const metadata: Metadata = {
   title: "Aurelin",
@@ -19,9 +29,9 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`}>
       <body
-       className={outfit.className}
+       className={inter.className}
        >
         <ConvexClientProvider>
           <Provider>

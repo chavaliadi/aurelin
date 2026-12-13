@@ -8,11 +8,11 @@ interface ScoreGaugeProps {
     grade: Grade;
 }
 
-const gradeColors: Record<Grade, { stroke: string; text: string; glow: string }> = {
-    Excellent: { stroke: '#22c55e', text: '#22c55e', glow: '0 0 24px #22c55e55' },
-    Good: { stroke: '#84cc16', text: '#84cc16', glow: '0 0 24px #84cc1655' },
-    Fair: { stroke: '#f59e0b', text: '#f59e0b', glow: '0 0 24px #f59e0b55' },
-    Critical: { stroke: '#ef4444', text: '#ef4444', glow: '0 0 24px #ef444455' },
+const gradeColors: Record<Grade, { stroke: string; text: string }> = {
+    Excellent: { stroke: 'var(--success)', text: 'var(--success)' },
+    Good: { stroke: 'var(--accent)', text: 'var(--accent)' },
+    Fair: { stroke: 'var(--warn)', text: 'var(--warn)' },
+    Critical: { stroke: 'var(--danger)', text: 'var(--danger)' },
 };
 
 const gradeLabels: Record<Grade, string> = {
@@ -48,7 +48,7 @@ export default function ScoreGauge({ score, grade }: ScoreGaugeProps) {
                 <circle
                     cx="90" cy="90" r={radius}
                     fill="none"
-                    stroke="#ffffff10"
+                    stroke="var(--border-strong)"
                     strokeWidth="10"
                 />
                 {/* Progress */}
@@ -62,16 +62,16 @@ export default function ScoreGauge({ score, grade }: ScoreGaugeProps) {
                     strokeDasharray={circumference}
                     strokeDashoffset={circumference}
                     transform="rotate(-90 90 90)"
-                    style={{ filter: `drop-shadow(${colors.glow})` }}
                 />
                 {/* Score number */}
                 <text
                     x="90" y="84"
                     textAnchor="middle"
                     fontSize="36"
-                    fontWeight="700"
+                    fontWeight="600"
                     fill={colors.text}
-                    fontFamily="inherit"
+                    fontFamily="var(--font-mono), monospace"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                     {score}
                 </text>
@@ -80,8 +80,8 @@ export default function ScoreGauge({ score, grade }: ScoreGaugeProps) {
                     x="90" y="102"
                     textAnchor="middle"
                     fontSize="13"
-                    fill="#ffffff50"
-                    fontFamily="inherit"
+                    fill="var(--text-muted)"
+                    fontFamily="var(--font-mono), monospace"
                 >
                     / 100
                 </text>
