@@ -10,7 +10,7 @@ import MetricsGrid from '@/components/analyzer/MetricsGrid';
 import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandMark from '@/components/BrandMark';
-import { ArrowLeft, RefreshCw, BarChart2, LogIn, Code2, Zap, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, RefreshCw, BarChart2, LogIn, Code2, Zap, AlertTriangle, Check } from 'lucide-react';
 
 type StoredAnalysis = {
     result: AnalysisResult;
@@ -176,7 +176,7 @@ export default function AnalyzePage() {
                     {highCount > 0 && <span className="pill pill-high">{highCount} Worth Fixing</span>}
                     {mediumCount > 0 && <span className="pill pill-medium">{mediumCount} Nice to Fix</span>}
                     {lowCount > 0 && <span className="pill pill-low">{lowCount} Minor Polish</span>}
-                    {result.issues.length === 0 && <span className="pill pill-clean">Looks Clean ✓</span>}
+                    {result.issues.length === 0 && <span className="pill pill-clean"><Check size={14} strokeWidth={1.5} /> Looks Clean</span>}
                 </div>
             </div>
 
