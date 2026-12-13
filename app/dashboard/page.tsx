@@ -1,13 +1,15 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, UserButton } from '@clerk/nextjs';
 import { useQuery, useMutation, useConvexAuth } from 'convex/react';
 import { api } from '@/convex/_generated/api';
-import { BarChart2, TrendingUp, Clock, Share2, Plus, Trash2 } from 'lucide-react';
+import { BarChart2, Check, Clock, Plus, Share2, Trash2, TrendingUp } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import ThemeToggle from '@/components/ThemeToggle';
+import BrandMark from '@/components/BrandMark';
+import { scoreBarColor } from '@/components/analyzer/reportUtils';
 
 type ScanSummary = {
     _id: string;
@@ -25,10 +27,10 @@ type ScanSummary = {
 };
 
 function gradeColor(g: string) {
-    if (g === 'Excellent') return '#22c55e';
-    if (g === 'Good') return '#3b82f6';
-    if (g === 'Fair') return '#f59e0b';
-    return '#ef4444';
+    if (g === 'Excellent') return 'var(--success)';
+    if (g === 'Good') return 'var(--accent)';
+    if (g === 'Fair') return 'var(--warn)';
+    return 'var(--danger)';
 }
 
 function timeAgo(ts: number) {
@@ -133,12 +135,12 @@ export default function DashboardPage() {
         <main className="analyze-main">
             <nav className="cv-nav">
                 <div className="cv-nav-logo" onClick={() => router.push('/')}>
-                    <span className="cv-logo-dot" />
+                    <BrandMark />
                     Aurelin
                 </div>
                 <div className="cv-nav-actions">
                     <button className="nav-back-btn" onClick={() => router.push('/')}>
-                        <Plus size={14} /> New Analysis
+                        <Plus size={14} strokeWidth={1.5} /> New Analysis
                     </button>
                     <ThemeToggle />
                     <span className="dash-user">{user.firstName ?? user.emailAddresses[0]?.emailAddress}</span>
@@ -146,193 +148,195 @@ export default function DashboardPage() {
                 </div>
             </nav>
 
-            <div className="analyze-header">
-                <h1 className="analyze-title">
-                    <BarChart2 size={22} style={{ display: 'inline', marginRight: 8 }} />
-                    Dashboard
-                </h1>
-                <div className="analyze-issue-summary">
-                    <span className="pill pill-clean">{scans.length} total scans</span>
-                    <span className="pill pill-clean">{projectNames.length} projects</span>
-                </div>
-            </div>
-
-            {scans.length === 0 ? (
-                <div className="dash-empty">
-                    <BarChart2 size={40} color="var(--text-muted)" />
-                    <h2>No scans yet</h2>
-                    <p>Analyze a project to start tracking your code health over time.</p>
-                    <button className="analyze-btn" style={{ marginTop: 16 }} onClick={() => router.push('/')}>
-                        <Plus size={15} /> Analyze Your First Project
-                    </button>
-                </div>
-            ) : (
-                <div className="dash-layout">
-                    {/* Sidebar */}
-                    <aside className="dash-sidebar">
-                        <p className="dash-sidebar-label">Projects</p>
-                        {projectNames.map((name) => {
-                            const pScans = projectGroups.get(name)!;
-                            const latest = pScans[0];
-                            return (
-                                <button
-                                    key={name}
-                                    className={`dash-project-btn ${activeProject === name ? 'active' : ''}`}
-                                    onClick={() => setSelectedProject(name)}
-                                >
-                                    <span className="dash-project-name">{name}</span>
-                                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                                        <span className="dash-project-score" style={{ color: gradeColor(latest.grade) }}>
-                                            {latest.projectScore}
-                                        </span>
-                                        <span className="dash-project-count">{pScans.length} scan{pScans.length > 1 ? 's' : ''}</span>
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </aside>
-
-                    {/* Main */}
-                    <div className="dash-content">
-                        {activeProject && latestScan && (
-                            <>
-                                {/* Evolution banner */}
-                                {scoreDelta !== null && previousScan && (
-                                    <div className={`dash-evolution-banner ${scoreDelta >= 0 ? 'positive' : 'negative'}`} style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px 16px' }}>
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                            <TrendingUp size={15} />
-                                            <span>
-                                                {scoreDelta > 0
-                                                    ? `${activeProject} improved ${scoreDelta} points since the last scan. Momentum is building! 🚀`
-                                                    : scoreDelta < 0
-                                                        ? `Score dipped ${Math.abs(scoreDelta)} points. Reviewing the flagged areas could bring it back up.`
-                                                        : `Score held steady since the last scan. Solid consistency.`}
-                                            </span>
-                                        </div>
-                                        <div style={{ display: 'flex', gap: '16px', fontSize: '12px', opacity: 0.85, paddingLeft: '21px' }}>
-                                            <span>Files: {latestScan.totalFiles} ({latestScan.totalFiles - previousScan.totalFiles >= 0 ? `+${latestScan.totalFiles - previousScan.totalFiles}` : latestScan.totalFiles - previousScan.totalFiles})</span>
-                                            <span>Lines: {latestScan.totalLines.toLocaleString()} ({latestScan.totalLines - previousScan.totalLines >= 0 ? `+${(latestScan.totalLines - previousScan.totalLines).toLocaleString()}` : (latestScan.totalLines - previousScan.totalLines).toLocaleString()})</span>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {/* Score + Categories */}
-                                <div className="dash-row">
-                                    <div className="glass-card dash-current-card">
-                                        <h2 className="card-title">Latest Health Score</h2>
-                                        <div className="dash-big-score" style={{ color: gradeColor(latestScan.grade) }}>
-                                            {latestScan.projectScore}
-                                        </div>
-                                        <div className="dash-grade" style={{ color: gradeColor(latestScan.grade) }}>
-                                            {latestScan.grade}
-                                        </div>
-                                        <p className="dash-ai-summary">{latestScan.aiSummary}</p>
-                                        <div className="dash-meta">
-                                            <span><Clock size={11} style={{ display: 'inline' }} /> {timeAgo(latestScan.createdAt)}</span>
-                                            <span>{latestScan.totalFiles} files</span>
-                                        </div>
-                                    </div>
-
-                                    <div className="glass-card dash-category-card">
-                                        <h2 className="card-title">Category Scores</h2>
-                                        {Object.entries(latestScan.categoryScores).map(([key, val]) => (
-                                            <div key={key} className="cat-bar-item" style={{ marginBottom: 14 }}>
-                                                <div className="cat-bar-header">
-                                                    <span className="cat-bar-label" style={{ textTransform: 'capitalize' }}>{key}</span>
-                                                    <span className="cat-bar-score" style={{
-                                                        color: val >= 80 ? '#22c55e' : val >= 60 ? '#f59e0b' : '#ef4444'
-                                                    }}>{val}</span>
-                                                </div>
-                                                <div className="cat-bar-track">
-                                                    <div className="cat-bar-fill" style={{
-                                                        width: `${val}%`,
-                                                        background: val >= 80 ? '#22c55e' : val >= 60 ? '#f59e0b' : '#ef4444',
-                                                    }} />
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                {/* Trend chart */}
-                                {chartData.length > 1 && (
-                                    <div className="glass-card dash-chart-card">
-                                        <h2 className="card-title">
-                                            <TrendingUp size={15} style={{ display: 'inline', marginRight: 6 }} />
-                                            Score Over Time — {activeProject}
-                                        </h2>
-                                        <ResponsiveContainer width="100%" height={200}>
-                                            <LineChart data={chartData}>
-                                                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                                                <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} />
-                                                <YAxis domain={[0, 100]} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} />
-                                                <Tooltip
-                                                    contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8 }}
-                                                    labelStyle={{ color: 'var(--text-muted)' }}
-                                                    itemStyle={{ color: '#818cf8' }}
-                                                />
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="score"
-                                                    stroke="#818cf8"
-                                                    strokeWidth={2}
-                                                    dot={{ r: 4, fill: '#818cf8' }}
-                                                    activeDot={{ r: 6 }}
-                                                />
-                                            </LineChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                )}
-
-                                {/* Scan history */}
-                                <div className="glass-card">
-                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
-                                        <h2 className="card-title" style={{ marginBottom: 0 }}>Scan History</h2>
-                                        <button
-                                            className="dash-icon-btn dash-icon-btn--danger"
-                                            title="Delete all scans for this project"
-                                            onClick={handleDeleteProject}
-                                            disabled={deletingProject}
-                                        >
-                                            <Trash2 size={14} />
-                                            {deletingProject ? 'Deleting…' : 'Delete Project History'}
-                                        </button>
-                                    </div>
-                                    <div className="dash-scan-list">
-                                        {[...activeScans].reverse().map((scan) => (
-                                            <div key={scan.scanId} className="dash-scan-item">
-                                                <div className="dash-scan-score" style={{ color: gradeColor(scan.grade) }}>
-                                                    {scan.projectScore}
-                                                </div>
-                                                <div className="dash-scan-body">
-                                                    <div className="dash-scan-grade" style={{ color: gradeColor(scan.grade) }}>
-                                                        {scan.grade}
-                                                    </div>
-                                                    <div className="dash-scan-meta">
-                                                        <Clock size={11} style={{ display: 'inline' }} /> {timeAgo(scan.createdAt)}
-                                                        &nbsp;·&nbsp;{scan.totalFiles} files&nbsp;·&nbsp;{scan.languageMode}
-                                                    </div>
-                                                </div>
-                                                <div className="dash-scan-actions">
-                                                    <button
-                                                        className="dash-icon-btn"
-                                                        title="Copy share link"
-                                                        onClick={() => copyShareLink(scan.scanId)}
-                                                    >
-                                                        {copiedId === scan.scanId ? '✓' : <Share2 size={14} />}
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                </div>
-                            </>
-                        )}
+            <div className="report-container">
+                <div className="analyze-header">
+                    <h1 className="analyze-title dash-title">
+                        <BarChart2 size={20} strokeWidth={1.5} />
+                        Dashboard
+                    </h1>
+                    <div className="analyze-issue-summary">
+                        <span className="pill pill-clean">{scans.length} total scans</span>
+                        <span className="pill pill-clean">{projectNames.length} projects</span>
                     </div>
                 </div>
-            )}
 
-            <footer className="cv-footer">Aurelin · Your code health over time</footer>
+                {scans.length === 0 ? (
+                    <div className="dash-empty">
+                        <BarChart2 size={40} strokeWidth={1.5} color="var(--text-muted)" />
+                        <h2>No scans yet</h2>
+                        <p>Analyze a project to start tracking your code health over time.</p>
+                        <button className="analyze-btn" style={{ marginTop: 16 }} onClick={() => router.push('/')}>
+                            <Plus size={16} strokeWidth={1.5} /> Analyze Your First Project
+                        </button>
+                    </div>
+                ) : (
+                    <div className="dash-layout">
+                        {/* Sidebar */}
+                        <aside className="dash-sidebar">
+                            <p className="dash-sidebar-label">Projects</p>
+                            {projectNames.map((name) => {
+                                const pScans = projectGroups.get(name)!;
+                                const latest = pScans[0];
+                                return (
+                                    <button
+                                        key={name}
+                                        className={`dash-project-btn ${activeProject === name ? 'active' : ''}`}
+                                        onClick={() => setSelectedProject(name)}
+                                    >
+                                        <span className="dash-project-name">{name}</span>
+                                        <div className="dash-project-meta">
+                                            <span className="dash-project-score" style={{ color: gradeColor(latest.grade) }}>
+                                                {latest.projectScore}
+                                            </span>
+                                            <span className="dash-project-count">{pScans.length} scan{pScans.length > 1 ? 's' : ''}</span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </aside>
+
+                        {/* Main */}
+                        <div className="dash-content">
+                            {activeProject && latestScan && (
+                                <>
+                                    {/* Evolution banner */}
+                                    {scoreDelta !== null && previousScan && (
+                                        <div className={`dash-evolution-banner ${scoreDelta >= 0 ? 'positive' : 'negative'}`}>
+                                            <div className="dash-evolution-main">
+                                                <TrendingUp size={16} strokeWidth={1.5} />
+                                                <span>
+                                                    {scoreDelta > 0
+                                                        ? `${activeProject} improved ${scoreDelta} points since the last scan. Momentum is building!`
+                                                        : scoreDelta < 0
+                                                            ? `Score dipped ${Math.abs(scoreDelta)} points. Reviewing the flagged areas could bring it back up.`
+                                                            : `Score held steady since the last scan. Solid consistency.`}
+                                                </span>
+                                            </div>
+                                            <div className="dash-evolution-meta">
+                                                <span>Files: {latestScan.totalFiles} ({latestScan.totalFiles - previousScan.totalFiles >= 0 ? `+${latestScan.totalFiles - previousScan.totalFiles}` : latestScan.totalFiles - previousScan.totalFiles})</span>
+                                                <span>Lines: {latestScan.totalLines.toLocaleString()} ({latestScan.totalLines - previousScan.totalLines >= 0 ? `+${(latestScan.totalLines - previousScan.totalLines).toLocaleString()}` : (latestScan.totalLines - previousScan.totalLines).toLocaleString()})</span>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* Score + Categories */}
+                                    <div className="dash-row">
+                                        <div className="glass-card dash-current-card">
+                                            <h2 className="card-title">Latest Health Score</h2>
+                                            <div className="dash-big-score" style={{ color: gradeColor(latestScan.grade) }}>
+                                                {latestScan.projectScore}
+                                            </div>
+                                            <div className="dash-grade" style={{ color: gradeColor(latestScan.grade) }}>
+                                                {latestScan.grade}
+                                            </div>
+                                            <p className="dash-ai-summary">{latestScan.aiSummary}</p>
+                                            <div className="dash-meta">
+                                                <span className="dash-meta-item"><Clock size={12} strokeWidth={1.5} /> {timeAgo(latestScan.createdAt)}</span>
+                                                <span>{latestScan.totalFiles} files</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="glass-card dash-category-card">
+                                            <h2 className="card-title">Category Scores</h2>
+                                            {Object.entries(latestScan.categoryScores).map(([key, val]) => (
+                                                <div key={key} className="cat-bar-item" style={{ marginBottom: 14 }}>
+                                                    <div className="cat-bar-header">
+                                                        <span className="cat-bar-label" style={{ textTransform: 'capitalize' }}>{key}</span>
+                                                        <span className="cat-bar-score" style={{ color: scoreBarColor(val) }}>{val}</span>
+                                                    </div>
+                                                    <div className="cat-bar-track">
+                                                        <div className="cat-bar-fill" style={{
+                                                            width: `${val}%`,
+                                                            background: scoreBarColor(val),
+                                                        }} />
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    {/* Trend chart */}
+                                    {chartData.length > 1 && (
+                                        <div className="glass-card dash-chart-card">
+                                            <h2 className="card-title">
+                                                <TrendingUp size={16} strokeWidth={1.5} />
+                                                Score Over Time — {activeProject}
+                                            </h2>
+                                            <ResponsiveContainer width="100%" height={200}>
+                                                <LineChart data={chartData}>
+                                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                                                    <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} />
+                                                    <YAxis domain={[0, 100]} tick={{ fill: 'var(--text-muted)', fontSize: 12 }} />
+                                                    <Tooltip
+                                                        contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8 }}
+                                                        labelStyle={{ color: 'var(--text-muted)' }}
+                                                        itemStyle={{ color: 'var(--accent)' }}
+                                                    />
+                                                    <Line
+                                                        type="monotone"
+                                                        dataKey="score"
+                                                        stroke="var(--accent)"
+                                                        strokeWidth={2}
+                                                        dot={{ r: 4, fill: 'var(--accent)' }}
+                                                        activeDot={{ r: 6 }}
+                                                    />
+                                                </LineChart>
+                                            </ResponsiveContainer>
+                                        </div>
+                                    )}
+
+                                    {/* Scan history */}
+                                    <div className="glass-card">
+                                        <div className="dash-history-header">
+                                            <h2 className="card-title" style={{ marginBottom: 0 }}>Scan History</h2>
+                                            <button
+                                                className="dash-icon-btn dash-icon-btn--danger"
+                                                title="Delete all scans for this project"
+                                                onClick={handleDeleteProject}
+                                                disabled={deletingProject}
+                                            >
+                                                <Trash2 size={14} strokeWidth={1.5} />
+                                                {deletingProject ? 'Deleting…' : 'Delete Project History'}
+                                            </button>
+                                        </div>
+                                        <div className="dash-scan-list">
+                                            {[...activeScans].reverse().map((scan) => (
+                                                <div key={scan.scanId} className="dash-scan-item">
+                                                    <div className="dash-scan-score" style={{ color: gradeColor(scan.grade) }}>
+                                                        {scan.projectScore}
+                                                    </div>
+                                                    <div className="dash-scan-body">
+                                                        <div className="dash-scan-grade" style={{ color: gradeColor(scan.grade) }}>
+                                                            {scan.grade}
+                                                        </div>
+                                                        <div className="dash-scan-meta">
+                                                            <Clock size={12} strokeWidth={1.5} /> {timeAgo(scan.createdAt)}
+                                                            &nbsp;·&nbsp;{scan.totalFiles} files&nbsp;·&nbsp;{scan.languageMode}
+                                                        </div>
+                                                    </div>
+                                                    <div className="dash-scan-actions">
+                                                        <button
+                                                            className="dash-icon-btn"
+                                                            title="Copy share link"
+                                                            onClick={() => copyShareLink(scan.scanId)}
+                                                        >
+                                                            {copiedId === scan.scanId
+                                                                ? <Check size={14} strokeWidth={1.5} />
+                                                                : <Share2 size={14} strokeWidth={1.5} />}
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                <footer className="cv-footer">Aurelin · Your code health over time</footer>
+            </div>
         </main>
     );
 }
