@@ -76,6 +76,7 @@ interface Graph {
 | G19 | AI Insight states a project score that contradicts the deterministic score (86 vs 82) — cause was `/api/analyze-zip` passing unweighted `avgScore` to `ai.explainProject` while the UI rendered weighted `projectScore`; fixed by passing `tempAgg.projectScore` | Conquer scan 2026-11-21 | P1 | 3 |
 | G20 | Groq API failure is caught and swallowed; UI renders AI Insight anyway | Observed 2026-11-21 | P2 | 3 |
 | G21 | convex/_generated and similar generated directories are analyzed, scored, counted in totals, and flagged as dead code | convex/ scan 2026-11-28: 4 of 10 files were generated | P2 | 2D |
+| G22 | `import type` statements are counted as real dependency edges, inflating cycles and god files and hiding dead code | self-scan of lib/ 2026-12-22: index.ts↔languages/* cycle and types.ts god file are both type-only | P1 | 2F |
 
 Note: an earlier claim that `/api/save-scan` has no auth was wrong. Clerk middleware protects it. The real problem is G9/G11: the *identity used* comes from the body.
 
