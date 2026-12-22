@@ -337,8 +337,8 @@ Measured on **2026-12-22** by running Aurelin's analyzer pipeline (`parseCode` â
     *   `lib/analyzer/resolve.ts`: **74 / 100** (`Good`, `476` lines, max complexity `32`, avg `7.2`, max nesting `5`)
     *   `lib/analyzer/metrics.ts`: **79 / 100** (`Good`, `674` lines, max complexity `48`, avg `6.2`, max nesting `4`)
     *   `lib/analyzer/textAnalyzer.ts`: **85 / 100** (`Good`, `474` lines, max complexity `34`, avg `4.8`, max nesting `4`)
-*   **God files**: `lib/analyzer/types.ts` â€” a false positive. Its high incoming degree comes entirely from `import type` statements, which are erased at compile time (see `G22` in `docs/PLAN.md`).
-*   **Cycles detected**: a false positive between `lib/analyzer/languages/index.ts` and `cpp.ts`, `go.ts`, `java.ts`, `python.ts`. Those files import only the `LanguageModule` **type** from `index.ts`; the runtime dependency goes one way, through a dynamic `import()`. The import extractor currently counts type-only imports as graph edges (see `G22`).
+*   **God files**: none.
+*   **Cycles detected**: none. An earlier scan reported a cycle between `lib/analyzer/languages/index.ts` and the language modules, and `lib/analyzer/types.ts` as a god file; both were false positives from counting `import type` as a dependency edge, fixed in `G22`.
 
 To reproduce, upload a ZIP containing `lib/`, `tsconfig.json` and `package.json` through the Upload ZIP tab. Note that scanning `lib/` alone reports files imported only from `app/` or `components/` as dead code, because the callers are outside the scan.
 
