@@ -73,7 +73,7 @@ interface Graph {
 | G16 | Mermaid output only shows cycles + god files + top 10 | aggregate.ts | P3 | 4A |
 | G17 | Refactoring plan claims "Break Circular Dependencies" while Structural Findings reports none | Conquer scan 2026-11-21 | P2 | 3 |
 | G18 | "Top Project Strengths" claims clean imports while improvements report 8 files with unused imports | Conquer scan 2026-11-21 | P2 | 3 |
-| G19 | AI Insight states a project score that contradicts the deterministic score (86 vs 82) | Conquer scan 2026-11-21 | P1 | 3 |
+| G19 | AI Insight states a project score that contradicts the deterministic score (86 vs 82) — cause was `/api/analyze-zip` passing unweighted `avgScore` to `ai.explainProject` while the UI rendered weighted `projectScore`; fixed by passing `tempAgg.projectScore` | Conquer scan 2026-11-21 | P1 | 3 |
 | G20 | Groq API failure is caught and swallowed; UI renders AI Insight anyway | Observed 2026-11-21 | P2 | 3 |
 | G21 | convex/_generated and similar generated directories are analyzed, scored, counted in totals, and flagged as dead code | convex/ scan 2026-11-28: 4 of 10 files were generated | P2 | 2D |
 
