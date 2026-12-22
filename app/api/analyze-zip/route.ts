@@ -381,7 +381,6 @@ export async function POST(req: NextRequest) {
 
         // Get AI explanation for the project-level view
         const worstFile = [...fileResults].sort((a, b) => a.score - b.score)[0];
-        const avgScore = Math.round(fileResults.reduce((s, f) => s + f.score, 0) / fileResults.length);
 
         // Build a condensed metrics summary for the AI
         const projectMetrics = {
@@ -402,7 +401,7 @@ export async function POST(req: NextRequest) {
         // Make Groq call to synthesize architectural coaching, cluster insights, and ranked top fixes
         const aiResponse = await ai.explainProject(
             projectMetrics,
-            avgScore,
+            tempAgg.projectScore,
             tempAgg.rootCauseClusters?.map((c) => ({
                 folder: c.folder,
                 issueCount: c.issueCount,
