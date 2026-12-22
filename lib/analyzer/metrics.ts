@@ -413,19 +413,43 @@ export function computeMetrics(ast: t.File, code: string, filePath: string = 'fi
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ImportDeclaration(path: any) {
             if (path.node.source?.value) {
-                imports.push({ specifier: path.node.source.value, kind: 'import' });
+                const node = path.node as t.ImportDeclaration;
+                const isTypeOnly =
+                    node.importKind === 'type' ||
+                    (node.specifiers.length > 0 &&
+                        node.specifiers.every(
+                            (sp) => t.isImportSpecifier(sp) && sp.importKind === 'type'
+                        ));
+                imports.push({
+                    specifier: node.source.value,
+                    kind: isTypeOnly ? 'type' : 'import',
+                });
             }
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ExportAllDeclaration(path: any) {
             if (path.node.source?.value) {
-                imports.push({ specifier: path.node.source.value, kind: 'reexport' });
+                const node = path.node as t.ExportAllDeclaration;
+                imports.push({
+                    specifier: node.source.value,
+                    kind: node.exportKind === 'type' ? 'type' : 'reexport',
+                });
             }
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         ExportNamedDeclaration(path: any) {
-            if (path.node.source?.value) {
-                imports.push({ specifier: path.node.source.value, kind: 'reexport' });
+            const node = path.node as t.ExportNamedDeclaration;
+            if (node.source?.value) {
+                const isTypeOnly =
+                    node.exportKind === 'type' ||
+                    (node.specifiers.length > 0 &&
+                        node.specifiers.every(
+                            (sp) => t.isExportSpecifier(sp) && sp.exportKind === 'type'
+                        ));
+                imports.push({
+                    specifier: node.source.value,
+                    kind: isTypeOnly ? 'type' : 'reexport',
+                });
             }
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

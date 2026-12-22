@@ -132,6 +132,10 @@ Each phase: one branch, one PR, one report. Do not start the next until the huma
 ### Phase 2E (optional): Python resolution
 - Only if you want Python in the pitch. Separate branch. Needs its own fixtures first.
 
+### Phase 2F: Type-only imports
+- **Does:** add `'type'` to `EdgeKind` in `lib/analyzer/graph.types.ts`; inspect Babel AST `importKind` / `exportKind` (declaration-level and specifier-level) in `lib/analyzer/metrics.ts` so type-only imports and re-exports are tagged `kind: 'type'` while mixed imports stay runtime edges; keep all edges in `Graph.edges`; exclude `'type'` edges from Tarjan cycle detection and god-file degree counts, while including `'type'` edges in dead-code (`inDegree === 0`) checks.
+- **Done when:** type-only cycles (`C3`, `C4`) report 0 cycles; a module imported only via `import type` by many files (`S8`) is neither a god file nor dead code; mixed `import { type A, B }` (`S9`) keeps a runtime edge; ordinary value cycles (`C0`, `C5`) still detect; re-running the `lib/` self-scan removes the `types.ts` god file and `index.ts`↔`languages/*` cycle without flagging `types.ts` as dead code; all tests, `tsc --noEmit`, and `npm run build` pass.
+
 ### Phase 3: Grounded AI
 - **Does:** AI prompt receives facts built from `Graph`; output parsed as JSON; grounding check: every file path / cycle in the AI output must be in the facts set, otherwise dropped and counted; deterministic `topFixes` kept, AI text added alongside; a splice test that injects a fake file name into the AI output and proves the checker drops it.
 - **Done when:** splice test passes; grounding drop count is logged per scan.

@@ -14,7 +14,7 @@
  */
 
 export type ScenarioKind = 'control' | 'gap';
-export type FixPhase = '2B' | '2C' | '2D' | '2E';
+export type FixPhase = '2B' | '2C' | '2D' | '2E' | '2F';
 
 export interface GraphScenario {
   id: string;
@@ -202,6 +202,37 @@ export const GRAPH_SCENARIOS: GraphScenario[] = [
     fixedByPhase: '2D',
     note: 'Decision recorded in PLAN.md: tests, scripts, configs, middleware/proxy, convex/** are entry points.',
   },
+  {
+    id: 'S8',
+    title: 'module imported only via import type by many files (not god file, not dead code)',
+    kind: 'gap',
+    files: {
+      'src/main.ts': `import { a } from './a'; import { b } from './b'; import { c } from './c'; import { d } from './d'; console.log(a, b, c, d);`,
+      'src/a.ts': `import type { Shared } from './types'; export const a: Shared = { id: '1' };`,
+      'src/b.ts': `import type { Shared } from './types'; export const b: Shared = { id: '2' };`,
+      'src/c.ts': `import type { Shared } from './types'; export const c: Shared = { id: '3' };`,
+      'src/d.ts': `import type { Shared } from './types'; export const d: Shared = { id: '4' };`,
+      'src/types.ts': `export interface Shared { id: string; }\n` + Array.from({ length: 160 }, (_, i) => `export type T${i} = string;`).join('\n'),
+    },
+    expectedUnreferenced: [],
+    expectedCycles: 0,
+    measuredToday: { falseUnreferenced: [], cyclesFound: 0 },
+    fixedByPhase: '2F',
+    note: 'src/types.ts has >150 lines and 4 type-only importers. Must not be a god file or dead code.',
+  },
+  {
+    id: 'S9',
+    title: 'mixed import { type A, B } produces a real runtime edge',
+    kind: 'gap',
+    files: {
+      'src/main.ts': `import { type A, B } from './mod'; export const x: A = B;`,
+      'src/mod.ts': `export type A = number;\nexport const B = 42;`,
+    },
+    expectedUnreferenced: [],
+    expectedCycles: 0,
+    measuredToday: { falseUnreferenced: [], cyclesFound: 0 },
+    fixedByPhase: '2F',
+  },
 ];
 
 export const CYCLE_SCENARIOS: GraphScenario[] = [
@@ -245,5 +276,44 @@ export const CYCLE_SCENARIOS: GraphScenario[] = [
     expectedCycles: 1,
     measuredToday: { falseUnreferenced: [], cyclesFound: 1 },
     fixedByPhase: '2B',
+  },
+  {
+    id: 'C3',
+    title: 'two-file type-only cycle must not be reported as a runtime cycle',
+    kind: 'gap',
+    files: {
+      'src/a.ts': `import type { B } from './b'; export interface A { b?: B; }`,
+      'src/b.ts': `import type { A } from './a'; export interface B { a?: A; }`,
+    },
+    expectedUnreferenced: [],
+    expectedCycles: 0,
+    measuredToday: { falseUnreferenced: [], cyclesFound: 0 },
+    fixedByPhase: '2F',
+  },
+  {
+    id: 'C4',
+    title: 'dynamic import() one way plus import type back (lib/analyzer/languages shape)',
+    kind: 'gap',
+    files: {
+      'src/index.ts': `export interface LangModule { id: string; }\nexport async function load(id: string) { if (id === 'py') return (await import('./py')).py; return null; }`,
+      'src/py.ts': `import type { LangModule } from './index';\nexport const py: LangModule = { id: 'py' };`,
+    },
+    expectedUnreferenced: [],
+    expectedCycles: 0,
+    measuredToday: { falseUnreferenced: [], cyclesFound: 0 },
+    fixedByPhase: '2F',
+  },
+  {
+    id: 'C5',
+    title: 'control: ordinary value import cycle is still detected',
+    kind: 'control',
+    files: {
+      'src/x.ts': `import { y } from './y'; export const x = () => y();`,
+      'src/y.ts': `import { x } from './x'; export const y = () => x();`,
+    },
+    expectedUnreferenced: [],
+    expectedCycles: 1,
+    measuredToday: { falseUnreferenced: [], cyclesFound: 1 },
+    fixedByPhase: null,
   },
 ];
