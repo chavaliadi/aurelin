@@ -1,4 +1,4 @@
-export type EdgeKind = 'import' | 'require' | 'dynamic' | 'reexport';
+export type EdgeKind = 'import' | 'require' | 'dynamic' | 'reexport' | 'type';
 
 export interface RawImport {
   specifier: string;

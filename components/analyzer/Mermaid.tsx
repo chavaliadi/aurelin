@@ -117,7 +117,7 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
     }, [filePaths, cycles, godFiles]);
 
     const hasEdges = useMemo(
-        () => /^\s*[A-Za-z0-9_]+\s*-->\s*[A-Za-z0-9_]+\s*$/m.test(chart),
+        () => /^\s*[A-Za-z0-9_]+\s*(?:-->|-\.->)\s*[A-Za-z0-9_]+\s*$/m.test(chart),
         [chart]
     );
 
@@ -161,10 +161,10 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
                             return line;
                         }
 
-                        const edgeMatch = line.match(/^\s*([A-Za-z0-9_]+)\s*-->\s*([A-Za-z0-9_]+)\s*$/);
+                        const edgeMatch = line.match(/^\s*([A-Za-z0-9_]+)\s*(-->|-\.->)\s*([A-Za-z0-9_]+)\s*$/);
                         if (edgeMatch) {
-                            const [, srcId, dstId] = edgeMatch;
-                            if (cycleEdges.has(`${srcId}->${dstId}`)) {
+                            const [, srcId, arrow, dstId] = edgeMatch;
+                            if (arrow === '-->' && cycleEdges.has(`${srcId}->${dstId}`)) {
                                 cycleEdgeIndices.push(edgeIndex);
                             }
                             edgeIndex += 1;
@@ -269,6 +269,12 @@ export default function Mermaid({ chart, filePaths = [], cycles = [], godFiles =
                 <span className="mermaid-legend-item">
                     <span className="mermaid-legend-swatch god" />
                     God module
+                </span>
+                <span className="mermaid-legend-item">
+                    <span className="mermaid-legend-line runtime" />
+                    Runtime import
+                    <span className="mermaid-legend-line type-only" />
+                    Type-only import
                 </span>
             </div>
         </div>

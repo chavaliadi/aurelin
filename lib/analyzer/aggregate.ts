@@ -346,14 +346,20 @@ export function aggregateResults(
 
     const adjList = new Map<string, string[]>();
     const inDegreeMap = new Map<string, number>();
+    const allInDegreeMap = new Map<string, number>();
 
     supportedFileResults.forEach(f => {
         adjList.set(f.filePath, []);
         inDegreeMap.set(f.filePath, 0);
+        allInDegreeMap.set(f.filePath, 0);
     });
 
     for (const edge of edges) {
         if (unsupportedFiles.has(edge.from) || unsupportedFiles.has(edge.to)) continue;
+        // Dead-code detection counts all resolved edges, including type-only imports
+        allInDegreeMap.set(edge.to, (allInDegreeMap.get(edge.to) || 0) + 1);
+        // Cycles and god-file coupling consider runtime edges only
+        if (edge.kind === 'type') continue;
         const currentList = adjList.get(edge.from) || [];
         if (!currentList.includes(edge.to)) {
             currentList.push(edge.to);
@@ -369,20 +375,20 @@ export function aggregateResults(
         unsupportedLanguages,
     };
 
-    // Detect cycles using Tarjan's SCC (supported languages only)
+    // Detect cycles using Tarjan's SCC (supported languages, runtime edges only)
     const cycles = findCycles(adjList);
 
-    // Detect dead code (zero in-degree, not an entry point, and in a graph-supported language)
+    // Detect dead code (zero total in-degree incl. type imports, not an entry point, graph-supported language)
     const deadCode: string[] = [];
     fileResults.forEach(f => {
         if (unsupportedFiles.has(f.filePath)) return;
-        const inDegree = inDegreeMap.get(f.filePath) || 0;
+        const inDegree = allInDegreeMap.get(f.filePath) || 0;
         if (inDegree === 0 && !isEntryPoint(f.filePath)) {
             deadCode.push(f.filePath);
         }
     });
 
-    // Detect god files (highly complex/long + heavily imported/coupled)
+    // Detect god files (highly complex/long + heavily imported/coupled at runtime)
     const godFiles: string[] = [];
     fileResults.forEach(f => {
         const inDegree = inDegreeMap.get(f.filePath) || 0;
@@ -397,7 +403,7 @@ export function aggregateResults(
     cycles.flat().forEach(node => nodesToRender.add(node));
     godFiles.forEach(node => nodesToRender.add(node));
 
-    // Include top 10 most coupled files to fill layout context
+    // Include top 10 most coupled files to fill layout context (runtime edges only)
     const degreeList = Array.from(adjList.keys()).map(node => {
         const outDegree = (adjList.get(node) || []).length;
         const inDegree = inDegreeMap.get(node) || 0;
@@ -413,14 +419,19 @@ export function aggregateResults(
         mermaidLines.push(`    ${nodeCleanId}["${base}"]`);
     });
 
+    const renderedEdgeKeys = new Set<string>();
     nodesToRender.forEach(node => {
         const nodeCleanId = node.replace(/[^a-zA-Z0-9]/g, '_');
-        const targets = adjList.get(node) || [];
-        for (const t of targets) {
-            if (nodesToRender.has(t)) {
-                const targetCleanId = t.replace(/[^a-zA-Z0-9]/g, '_');
-                mermaidLines.push(`    ${nodeCleanId} --> ${targetCleanId}`);
-            }
+        for (const edge of graph.edges) {
+            if (edge.from !== node || !nodesToRender.has(edge.to)) continue;
+            if (unsupportedFiles.has(edge.from) || unsupportedFiles.has(edge.to)) continue;
+            const isType = edge.kind === 'type';
+            const key = `${edge.from}->${edge.to}:${isType ? 'type' : 'runtime'}`;
+            if (renderedEdgeKeys.has(key)) continue;
+            renderedEdgeKeys.add(key);
+            const targetCleanId = edge.to.replace(/[^a-zA-Z0-9]/g, '_');
+            const arrow = isType ? '-.->' : '-->';
+            mermaidLines.push(`    ${nodeCleanId} ${arrow} ${targetCleanId}`);
         }
     });
     const mermaidGraph = mermaidLines.length > 1 ? mermaidLines.join('\n') : 'graph TD\n    empty["No coupled imports found"]';
