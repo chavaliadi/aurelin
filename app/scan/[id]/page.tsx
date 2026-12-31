@@ -224,7 +224,16 @@ export default function ScanSharePage({ params }: { params: Promise<{ id: string
                     <div className="glass-card score-card">
                         <h2 className="card-title">Health Score</h2>
                         <ScoreGauge score={scan.projectScore} grade={scan.grade as Grade} />
-                        <p className="project-summary-text">{scan.aiSummary}</p>
+                        {scan.aiSummary && scan.aiSummary.trim().length > 0 ? (
+                            <p className="project-summary-text">{scan.aiSummary}</p>
+                        ) : (
+                            <div className="unsupported-callout">
+                                <Info size={16} strokeWidth={1.5} className="unsupported-callout-icon" />
+                                <p className="unsupported-callout-text">
+                                    AI explanation unavailable for this scan. Every score, finding and fix below is computed deterministically and is unaffected.
+                                </p>
+                            </div>
+                        )}
                         <div className="score-meta">
                             <div className="score-meta-item">
                                 <span className="meta-label">Files</span>

@@ -497,7 +497,7 @@ export default function ProjectPage() {
                     <div className="project-right-col">
                         <div className="glass-card ai-card">
                             <h2 className="card-title">AI Insight</h2>
-                            <AIInsight explanation={project.aiExplanation} />
+                            <AIInsight explanation={project.aiExplanation} status={project.aiStatus} />
                         </div>
 
                         {/* ── Ranked Top Fixes ── */}

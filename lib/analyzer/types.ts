@@ -167,6 +167,8 @@ export interface TopImprovement {
   potentialGain: number;
 }
 
+export type AIStatus = 'ok' | 'failed';
+
 export interface ProjectResult {
   projectScore: number;
   projectGrade: Grade;
@@ -179,6 +181,7 @@ export interface ProjectResult {
   totalLines: number;
   totalFunctions: number;
   aiExplanation: string;
+  aiStatus?: AIStatus;
   graph?: Graph;
   architectureInsights?: ArchitectureInsights;
   rootCauseClusters?: RootCauseCluster[];

@@ -1,12 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Bot } from 'lucide-react';
+import { Bot, Info } from 'lucide-react';
 
 interface AIInsightProps {
     explanation: string;
     model?: string;
+    status?: 'ok' | 'failed';
 }
+
+const AI_UNAVAILABLE_COPY =
+    'AI explanation unavailable for this scan. Every score, finding and fix below is computed deterministically and is unaffected.';
 
 function parseExplanation(raw: string): {
     summary: string;
@@ -31,7 +35,20 @@ function parseExplanation(raw: string): {
     };
 }
 
-export default function AIInsight({ explanation, model }: AIInsightProps) {
+export default function AIInsight({ explanation, model, status }: AIInsightProps) {
+    if (status === 'failed' || !explanation.trim()) {
+        return (
+            <div className="unsupported-callout">
+                <Info size={16} strokeWidth={1.5} className="unsupported-callout-icon" />
+                <p className="unsupported-callout-text">{AI_UNAVAILABLE_COPY}</p>
+            </div>
+        );
+    }
+
+    return <AIInsightContent explanation={explanation} model={model} />;
+}
+
+function AIInsightContent({ explanation, model }: { explanation: string; model?: string }) {
     const { summary, actions, effort } = parseExplanation(explanation);
     const [progress, setProgress] = useState<{ text: string; len: number }>({ text: '', len: 0 });
 
