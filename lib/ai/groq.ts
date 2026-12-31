@@ -153,6 +153,55 @@ Respond ONLY in valid JSON with this exact shape — no extra text, no markdown:
 }`;
 }
 
+export interface ExplainProjectResult {
+    status: 'ok' | 'failed';
+    aiExplanation: string;
+    clusters: { folder: string; architecturalTip: string }[];
+    topFixes: { rank: number; title: string; impact: 'High' | 'Medium' | 'Low'; description: string }[];
+}
+
+const FAILED_PROJECT_RESULT: ExplainProjectResult = {
+    status: 'failed',
+    aiExplanation: '',
+    clusters: [],
+    topFixes: [],
+};
+
+const VALID_IMPACTS = new Set(['High', 'Medium', 'Low']);
+
+function isValidExplainProjectPayload(value: unknown): value is {
+    aiExplanation: string;
+    clusters: { folder: string; architecturalTip: string }[];
+    topFixes: { rank: number; title: string; impact: 'High' | 'Medium' | 'Low'; description: string }[];
+} {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const obj = value as Record<string, unknown>;
+
+    if (typeof obj.aiExplanation !== 'string' || obj.aiExplanation.trim().length === 0) {
+        return false;
+    }
+
+    if (!Array.isArray(obj.clusters)) return false;
+    for (const c of obj.clusters) {
+        if (!c || typeof c !== 'object' || Array.isArray(c)) return false;
+        const cluster = c as Record<string, unknown>;
+        if (typeof cluster.folder !== 'string' || cluster.folder.trim().length === 0) return false;
+        if (typeof cluster.architecturalTip !== 'string' || cluster.architecturalTip.trim().length === 0) return false;
+    }
+
+    if (!Array.isArray(obj.topFixes)) return false;
+    for (const f of obj.topFixes) {
+        if (!f || typeof f !== 'object' || Array.isArray(f)) return false;
+        const fix = f as Record<string, unknown>;
+        if (typeof fix.rank !== 'number' || !Number.isFinite(fix.rank)) return false;
+        if (typeof fix.title !== 'string' || fix.title.trim().length === 0) return false;
+        if (typeof fix.impact !== 'string' || !VALID_IMPACTS.has(fix.impact)) return false;
+        if (typeof fix.description !== 'string' || fix.description.trim().length === 0) return false;
+    }
+
+    return true;
+}
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export class GroqProvider implements AIProvider {
@@ -236,22 +285,7 @@ export class GroqProvider implements AIProvider {
         cycles: string[][],
         godFiles: string[],
         unsupportedLanguages: string[] = []
-    ): Promise<{
-        aiExplanation: string;
-        clusters: { folder: string; architecturalTip: string }[];
-        topFixes: { rank: number; title: string; impact: 'High' | 'Medium' | 'Low'; description: string }[];
-    }> {
-        const fallback = {
-            aiExplanation: `The codebase scores ${score}/100. Positives include structured file formatting, but there is an opportunity to improve overall complexity and circular dependencies.`,
-            clusters: clusters.map(c => ({
-                folder: c.folder,
-                architecturalTip: `Refactor functions in ${c.folder} to improve layout nesting and readability.`
-            })),
-            topFixes: [
-                { rank: 1, title: 'Break Circular Dependencies', impact: 'High' as const, description: 'Untangle cyclical dependency references.' }
-            ]
-        };
-
+    ): Promise<ExplainProjectResult> {
         let raw = '';
 
         try {
@@ -279,23 +313,29 @@ export class GroqProvider implements AIProvider {
 
             if (choice?.finish_reason === 'length') {
                 console.error(`Groq response truncated: finish_reason=length, ${raw.length} chars received`);
-                return fallback;
+                return FAILED_PROJECT_RESULT;
             }
 
             const cleaned = raw.replace(/^```[a-z]*\n?/i, '').replace(/```$/i, '').trim();
-            const parsed = JSON.parse(cleaned);
+            const parsed: unknown = JSON.parse(cleaned);
+
+            if (!isValidExplainProjectPayload(parsed)) {
+                console.error('Groq explainProject: missing or invalid required fields in response');
+                return FAILED_PROJECT_RESULT;
+            }
 
             return {
-                aiExplanation: parsed.aiExplanation || fallback.aiExplanation,
-                clusters: parsed.clusters || fallback.clusters,
-                topFixes: parsed.topFixes || fallback.topFixes
+                status: 'ok',
+                aiExplanation: parsed.aiExplanation,
+                clusters: parsed.clusters,
+                topFixes: parsed.topFixes,
             };
         } catch (err) {
             console.error(
                 `Groq explainProject error (rawLength=${raw.length}, preview=${JSON.stringify(raw.slice(0, 200))}):`,
                 err
             );
-            return fallback;
+            return FAILED_PROJECT_RESULT;
         }
     }
 }
