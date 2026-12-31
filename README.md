@@ -325,6 +325,9 @@ npm run dev
 ```
 Open `http://localhost:3000`.
 
+### 4. Continuous Integration
+GitHub Actions runs `.github/workflows/ci.yml` on every push to `main` and every pull request targeting `main` using Node 22 on `ubuntu-latest`. It executes `npm ci` (which also runs `postinstall` to copy the tree-sitter WASM files into `public/wasm/`), `npm run lint`, `npx tsc --noEmit`, `npm test`, and `npm run build` in that order. The workflow supplies obviously-fake placeholder values for `GROQ_API_KEY`, `NEXT_PUBLIC_CONVEX_URL`, and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` so the Next.js build succeeds without real secrets, including on forks.
+
 ---
 
 ## 📊 Self-Analysis Benchmark
