@@ -68,13 +68,13 @@ interface Graph {
 | G11 | `/api/save-scan` is behind Clerk, but trusts body `userId` (default `'guest'`) | read of route | P1 | 1A |
 | G12 | Module-level `ConvexHttpClient` in saveScan.ts (unsafe if `setAuth` is added) | read | P1 | 1A |
 | G13 | `generateScanId` uses `Math.random` | read | P2 | 1B |
-| G14 | AI `topFixes` overwrites deterministic fixes; no grounding check | analyze-zip route ~L418 | P1 | 3 |
+| G14 | AI `topFixes` overwrites deterministic fixes; no grounding check — cause was the hardcoded `fallback` object in `explainProject` plus an unconditional overwrite in the route; fixed by removing the fallback, adding `aiStatus`, and only applying AI fixes when status is 'ok'. Grounding check still open (see G18). Covered by tests/aiFailureHonesty.test.ts
 | G15 | Files >100KB silently skipped | analyze-zip route | P2 | 5A |
 | G16 | Mermaid output only shows cycles + god files + top 10 | aggregate.ts | P3 | 4A |
-| G17 | Refactoring plan claims "Break Circular Dependencies" while Structural Findings reports none | Conquer scan 2026-11-21 | P2 | 3 |
+| G17 |Refactoring plan claims "Break Circular Dependencies" while Structural Findings reports none — cause was a hardcoded fallback topFix shipped whenever the Groq call failed, regardless of whether any cycle existed; fixed by deleting the fallback. Covered by tests/aiFailureHonesty.test.ts
 | G18 | "Top Project Strengths" claims clean imports while improvements report 8 files with unused imports | Conquer scan 2026-11-21 | P2 | 3 |
 | G19 | AI Insight states a project score that contradicts the deterministic score (86 vs 82) — cause was `/api/analyze-zip` passing unweighted `avgScore` to `ai.explainProject` while the UI rendered weighted `projectScore`; fixed by passing `tempAgg.projectScore` | Conquer scan 2026-11-21 | P1 | 3 |
-| G20 | Groq API failure is caught and swallowed; UI renders AI Insight anyway | Observed 2026-11-21 | P2 | 3 |
+| G20 |Groq API failure is caught and swallowed; UI renders AI Insight anyway — fixed; `explainProject` now returns status 'failed' with no fabricated content and the UI shows an honest callout while deterministic findings remain. Verified against a live 401 on 2026-12-31. Covered by tests/aiFailureHonesty.test.ts
 | G21 | convex/_generated and similar generated directories are analyzed, scored, counted in totals, and flagged as dead code | convex/ scan 2026-11-28: 4 of 10 files were generated | P2 | 2D |
 | G22 | `import type` statements are counted as real dependency edges, inflating cycles and god files and hiding dead code | self-scan of lib/ 2026-12-22: index.ts↔languages/* cycle and types.ts god file are both type-only | P1 | 2F |
 
