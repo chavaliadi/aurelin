@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Obviously-fake placeholder values required only during `next build`:
+# - GROQ_API_KEY: lib/ai/groq.ts constructs `new Groq(...)` at module scope (/api/suggest-fix, /api/analyze, /api/analyze-zip)
+# - NEXT_PUBLIC_CONVEX_URL: app/api/analytics/route.ts and app/ConvexClientProvider.tsx construct Convex clients at module scope
+# - NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ClerkProvider requires a syntactically valid publishable key when prerendering /_not-found
+env:
+  GROQ_API_KEY: ci-placeholder-not-a-real-key
+  NEXT_PUBLIC_CONVEX_URL: https://ci-placeholder.convex.cloud
+  NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2ktcGxhY2Vob2xkZXIuY2xlcmsuYWNjb3VudHMuZGV2JA==
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
