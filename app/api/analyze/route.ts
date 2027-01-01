@@ -3,7 +3,7 @@ import { parseCode } from '@/lib/analyzer/parser';
 import { computeMetrics } from '@/lib/analyzer/metrics';
 import { computeScore, sortIssues, estimateImprovement } from '@/lib/analyzer/scorer';
 import { analyzeText } from '@/lib/analyzer/textAnalyzer';
-import { applyCorrectnessCap, checkSyntaxByLanguage } from '@/lib/analyzer/syntaxCheck';
+import { applyCorrectnessCap, checkSyntaxByLanguage, hasSyntaxCheck } from '@/lib/analyzer/syntaxCheck';
 import { GroqProvider } from '@/lib/ai/groq';
 import type { AnalysisResult, CorrectnessResult } from '@/lib/analyzer/types';
 import { logAnalyticsEvent } from '@/lib/telemetry/logEvent';
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
         // ── Telemetry (fire-and-forget) ───────────────────────────────────
         // Telemetry is best-effort and must never break the main request.
         const langToken = language.toLowerCase();
-        const quickHasSyntaxValidation = ['py', 'python', 'go', 'golang'].includes(langToken);
+        const quickHasSyntaxValidation = hasSyntaxCheck(langToken);
         if (correctness.status === 'fail') {
             logAnalyticsEvent(`syntax_fail:${langToken}`).catch(() => { });
         } else if (correctness.status === 'unknown') {

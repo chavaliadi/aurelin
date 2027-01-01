@@ -8,6 +8,7 @@ import { Loader2, Zap, ShieldCheck, TrendingUp, ChevronRight, Upload, FileCode, 
 import type { AnalysisResult } from '@/lib/analyzer/types';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandMark from '@/components/BrandMark';
+import { SUPPORTED_SYNTAX_DISPLAY_NAMES } from '@/lib/analyzer/syntaxLanguages';
 
 // ─── Language config ──────────────────────────────────────────────────────────
 
@@ -297,7 +298,7 @@ export default function HomePage() {
             <p className="analyzer-hint">
               {isDeep
                 ? <><Code2 size={14} strokeWidth={1.5} /> Deep Analysis — includes syntax-aware correctness gate for JS/TS</>
-                : <><Zap size={14} strokeWidth={1.5} /> Quick Scan — structural health check (+ syntax gate for Python/Go)</>}
+                : <><Zap size={14} strokeWidth={1.5} /> Quick Scan — structural health check (+ syntax gate for {SUPPORTED_SYNTAX_DISPLAY_NAMES.join(', ')})</>}
               {' · '}Max 100KB
             </p>
           </>

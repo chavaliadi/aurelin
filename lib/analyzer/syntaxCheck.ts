@@ -1,6 +1,19 @@
 import Parser from 'web-tree-sitter';
 import path from 'node:path';
 import type { CorrectnessResult, Grade, SyntaxErrorDetail } from './types';
+import {
+    SYNTAX_CHECK_LANGUAGE_MAP,
+    SUPPORTED_SYNTAX_LANGUAGES,
+    SUPPORTED_SYNTAX_DISPLAY_NAMES,
+    hasSyntaxCheck,
+} from './syntaxLanguages';
+
+export {
+    SYNTAX_CHECK_LANGUAGE_MAP,
+    SUPPORTED_SYNTAX_LANGUAGES,
+    SUPPORTED_SYNTAX_DISPLAY_NAMES,
+    hasSyntaxCheck,
+};
 
 function gradeFromScore(score: number): Grade {
     if (score >= 90) return 'Excellent';
@@ -57,24 +70,20 @@ function collectErrors(node: Parser.SyntaxNode, errors: SyntaxErrorDetail[]) {
 
 export async function checkSyntaxByLanguage(code: string, language: string): Promise<CorrectnessResult> {
     const normalized = language.toLowerCase();
-    
-    let langKey = '';
-    if (normalized === 'py' || normalized === 'python') langKey = 'python';
-    else if (normalized === 'go' || normalized === 'golang') langKey = 'go';
-    else if (normalized === 'java') langKey = 'java';
-    else if (normalized === 'cpp') langKey = 'cpp';
-    else if (normalized === 'rust' || normalized === 'rs') langKey = 'rust';
-    else if (normalized === 'c#' || normalized === 'cs') langKey = 'c_sharp';
-    
+    const langKey = SYNTAX_CHECK_LANGUAGE_MAP[normalized];
+
     if (!langKey) {
         return { status: 'unknown', syntaxErrors: [] };
     }
 
+    let parser: Parser | null = null;
+    let tree: Parser.Tree | null = null;
+
     try {
         const lang = await getLanguage(langKey);
-        const parser = new Parser();
+        parser = new Parser();
         parser.setLanguage(lang);
-        const tree = parser.parse(code);
+        tree = parser.parse(code);
 
         if (!tree || !tree.rootNode) {
             return { status: 'unknown', syntaxErrors: [] };
@@ -94,6 +103,9 @@ export async function checkSyntaxByLanguage(code: string, language: string): Pro
     } catch (err) {
         console.error(`[syntaxCheck] Tree-sitter error for ${language}:`, err);
         return { status: 'unknown', syntaxErrors: [] };
+    } finally {
+        tree?.delete();
+        parser?.delete();
     }
 }
 
