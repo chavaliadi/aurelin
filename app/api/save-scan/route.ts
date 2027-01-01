@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@clerk/nextjs/server';
-import { saveScanToConvex } from '@/lib/db/saveScan';
+import { saveScanToConvex, ScanTooLargeError } from '@/lib/db/saveScan';
 import type { FileResult } from '@/lib/analyzer/types';
 
 export async function POST(req: NextRequest) {
@@ -75,6 +75,9 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json({ scanId });
     } catch (err) {
+        if (err instanceof ScanTooLargeError) {
+            return NextResponse.json({ error: err.message }, { status: err.status });
+        }
         console.error('[/api/save-scan] Error:', err);
         return NextResponse.json({ error: 'Failed to save scan.' }, { status: 500 });
     }

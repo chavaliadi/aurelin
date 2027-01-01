@@ -46,6 +46,8 @@ export default function ProjectPage() {
     const [shareVisibility, setShareVisibility] = useState<'summary' | 'full'>('full');
     const [saving, setSaving] = useState(false);
     const [shareLink, setShareLink] = useState<string | null>(null);
+    const [shareError, setShareError] = useState<string | null>(null);
+    const [saveError, setSaveError] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
     const router = useRouter();
     const { user } = useUser();
@@ -76,8 +78,11 @@ export default function ProjectPage() {
         return `${Math.floor(hrs / 24)}d ago`;
     }
 
-    // Clear generated link when visibility changes — Summary and Full need different links
-    useEffect(() => { setShareLink(null); }, [shareVisibility]);
+    // Clear generated link and errors when visibility changes — Summary and Full need different links
+    useEffect(() => {
+        setShareLink(null);
+        setShareError(null);
+    }, [shareVisibility]);
 
     useEffect(() => {
         const raw = sessionStorage.getItem('cv_project');
@@ -120,9 +125,13 @@ export default function ProjectPage() {
             .then(async (res) => {
                 if (res.ok) {
                     sessionStorage.setItem('cv_saved', 'true');
+                    setSaveError(null);
                 } else {
-                    const err = await res.json().catch(() => ({}));
+                    const err = await res.json().catch(() => ({})) as { error?: string };
                     console.warn('[auto-save] save-scan error:', res.status, err);
+                    if (err.error) {
+                        setSaveError(err.error);
+                    }
                 }
             })
             .catch((e) => console.warn('[auto-save] network error:', e));
@@ -201,6 +210,7 @@ export default function ProjectPage() {
         if (!p) return;
         setSaving(true);
         setShareLink(null);
+        setShareError(null);
         try {
             const payload = {
                 projectName: sessionStorage.getItem('cv_project_name') ?? 'My Project',
@@ -228,13 +238,18 @@ export default function ProjectPage() {
                 body: JSON.stringify(payload),
             });
 
-            const data = await res.json();
+            const data = await res.json().catch(() => ({})) as { scanId?: string; error?: string };
+            if (!res.ok) {
+                setShareError(data.error ?? 'Failed to save scan.');
+                return;
+            }
             if (data.scanId) {
                 const url = `${window.location.origin}/scan/${data.scanId}`;
                 setShareLink(url);
             }
         } catch {
             console.error('Failed to save scan');
+            setShareError('Failed to save scan.');
         } finally {
             setSaving(false);
         }
@@ -290,7 +305,13 @@ export default function ProjectPage() {
                             </span>
                         )}
                         {user ? (
-                            <button className="share-trigger-btn" onClick={() => setShowShareModal(true)}>
+                            <button
+                                className="share-trigger-btn"
+                                onClick={() => {
+                                    setShareError(null);
+                                    setShowShareModal(true);
+                                }}
+                            >
                                 <Share2 size={14} strokeWidth={1.5} /> Share Report
                             </button>
                         ) : (
@@ -300,6 +321,13 @@ export default function ProjectPage() {
                         )}
                     </div>
                 </div>
+
+                {saveError && (
+                    <div className="unsupported-callout">
+                        <Info size={16} strokeWidth={1.5} className="unsupported-callout-icon" />
+                        <p className="unsupported-callout-text">{saveError}</p>
+                    </div>
+                )}
 
                 {/* ── Correctness Gate + Evolution Delta (above score) ── */}
                 <div className={`correctness-row ${previousScan ? 'has-delta' : ''}`}>
@@ -834,6 +862,8 @@ export default function ProjectPage() {
                                 <span>Includes file-by-file breakdown</span>
                             </button>
                         </div>
+
+                        {shareError && <p className="analyzer-error">{shareError}</p>}
 
                         {shareLink ? (
                             <div className="modal-link-box">
