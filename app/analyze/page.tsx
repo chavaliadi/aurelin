@@ -10,6 +10,7 @@ import MetricsGrid from '@/components/analyzer/MetricsGrid';
 import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandMark from '@/components/BrandMark';
+import { hasSyntaxCheck } from '@/lib/analyzer/syntaxLanguages';
 import { ArrowLeft, RefreshCw, BarChart2, LogIn, Code2, Zap, AlertTriangle, Check } from 'lucide-react';
 
 type StoredAnalysis = {
@@ -83,8 +84,7 @@ export default function AnalyzePage() {
     const mediumCount = result.issues.filter((i) => i.severity === 'medium').length;
     const lowCount = result.issues.filter((i) => i.severity === 'low').length;
     const correctness = result.correctness ?? { status: 'unknown' as const, syntaxErrors: [] };
-    const WASM_SUPPORTED = new Set(['py', 'python', 'go', 'golang', 'java', 'cpp', 'rust', 'c#', 'cs']);
-    const hasQuickSyntaxCheck = WASM_SUPPORTED.has(language.toLowerCase());
+    const hasQuickSyntaxCheck = hasSyntaxCheck(language);
     const correctnessLabel =
         correctness.status === 'pass' ? 'Pass' :
             correctness.status === 'fail' ? 'Fail' :

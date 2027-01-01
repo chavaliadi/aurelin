@@ -2,6 +2,7 @@ import Groq from 'groq-sdk';
 import type { AIProvider, AIFixResponse } from './types';
 import type { MetricsSummary, Issue } from '@/lib/analyzer/types';
 import { buildExplainProjectPrompt } from '@/lib/analyzer/honesty';
+import { SUPPORTED_SYNTAX_DISPLAY_NAMES, hasSyntaxCheck } from '@/lib/analyzer/syntaxLanguages';
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 const GROQ_MODEL = process.env.GROQ_MODEL ?? 'openai/gpt-oss-120b';
@@ -59,13 +60,12 @@ function buildPrompt(
         patternHints += 'Long if-else-if chains detected — suggest switch statements or lookup objects for clarity.\n';
     }
 
-    const quickSyntaxLanguages = new Set(['py', 'python', 'go', 'golang']);
     const languageToken = context?.language?.toLowerCase();
-    const quickHasSyntaxValidation = context?.mode === 'quick' && !!languageToken && quickSyntaxLanguages.has(languageToken);
+    const quickHasSyntaxValidation = context?.mode === 'quick' && !!languageToken && hasSyntaxCheck(languageToken);
 
     const quickSafetyLine = context?.mode === 'quick'
         ? quickHasSyntaxValidation
-            ? '⚠️ IMPORTANT: This is a Quick Scan, and syntax was validated for Python/Go. Runtime correctness was NOT validated.'
+            ? `⚠️ IMPORTANT: This is a Quick Scan, and syntax was validated for ${SUPPORTED_SYNTAX_DISPLAY_NAMES.join('/')}. Runtime correctness was NOT validated.`
             : '⚠️ IMPORTANT: This is a Quick Scan (pattern-based analysis). Syntax errors and runtime correctness were NOT validated. Focus your suggestions on structural improvements only.'
         : '';
 

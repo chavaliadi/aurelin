@@ -4,7 +4,8 @@ import { parseCode } from '@/lib/analyzer/parser';
 import { computeMetrics } from '@/lib/analyzer/metrics';
 import { computeScore, sortIssues } from '@/lib/analyzer/scorer';
 import { analyzeText } from '@/lib/analyzer/textAnalyzer';
-import { applyCorrectnessCap, checkSyntaxByLanguage } from '@/lib/analyzer/syntaxCheck';
+import { applyCorrectnessCap, checkSyntaxByLanguage, hasSyntaxCheck } from '@/lib/analyzer/syntaxCheck';
+import { pool } from '@/lib/analyzer/pool';
 import { aggregateResults } from '@/lib/analyzer/aggregate';
 import { GroqProvider } from '@/lib/ai/groq';
 import type { AnalysisResult, Issue, FileResult } from '@/lib/analyzer/types';
@@ -38,24 +39,6 @@ function isTrustedBlobUrl(urlString: string): boolean {
     } catch {
         return false;
     }
-}
-
-async function pool<T, R>(
-    concurrency: number,
-    items: T[],
-    fn: (item: T) => Promise<R>
-): Promise<R[]> {
-    const results: R[] = [];
-    const queue = [...items.entries()];
-    
-    const workers = Array(Math.min(concurrency, items.length)).fill(null).map(async () => {
-        for (const [idx, item] of queue) {
-            results[idx] = await fn(item);
-        }
-    });
-    
-    await Promise.all(workers);
-    return results;
 }
 
 async function parseZipInput(req: NextRequest): Promise<{ input: ZipInput | null; error: NextResponse | null }> {
@@ -371,8 +354,7 @@ export async function POST(req: NextRequest) {
 
         const syntaxUnsupportedQuickCount = fileResults.filter(f => {
             if (f.mode !== 'quick') return false;
-            const ext = f.filename.toLowerCase().split('.').pop() ?? '';
-            return f.correctnessStatus === 'unknown' && !['py', 'python', 'go', 'golang'].includes(ext);
+            return f.correctnessStatus === 'unknown' && !hasSyntaxCheck(getSyntaxLanguageId(f.filename));
         }).length;
 
         logAnalyticsEvent(`syntax_fail_zip_count:${syntaxFailCount}`).catch(() => { });
