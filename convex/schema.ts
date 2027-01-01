@@ -50,6 +50,7 @@ export default defineSchema({
     topFixes: v.optional(v.string()),            // JSON.stringify(TopFix[])
     detectedPatterns: v.optional(v.string()),    // JSON.stringify(RecognizedPattern[])
     allIssues: v.optional(v.string()),           // JSON.stringify(ProjectIssue[])
+    skippedFiles: v.optional(v.string()),        // JSON.stringify(SkippedFile[])
 
     // Timestamp
     createdAt: v.number(),           // Date.now()

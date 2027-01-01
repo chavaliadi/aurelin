@@ -28,6 +28,7 @@ export const saveScan = mutation({
         topFixes: v.optional(v.string()),
         detectedPatterns: v.optional(v.string()),
         allIssues: v.optional(v.string()),
+        skippedFiles: v.optional(v.string()),
     },
     handler: async (ctx, args) => {
         const identity = await ctx.auth.getUserIdentity();
@@ -173,6 +174,7 @@ export const getScanById = query({
             languageMode: results.languageMode,
             visibility: results.visibility,
             createdAt: results.createdAt,
+            skippedFiles: results.skippedFiles,
         };
 
         if (canAccessFull) {

@@ -1,7 +1,7 @@
 import type { 
     Grade, CategoryScores, ArchitectureInsights, 
     RootCauseCluster, TopFix, Issue, FileResult, ProjectResult, 
-    CorrectnessConfidenceBand, TopImprovement, RecognizedPattern 
+    CorrectnessConfidenceBand, TopImprovement, RecognizedPattern, SkippedFile
 } from './types';
 import type { Graph } from './graph.types';
 import { resolveImports } from './resolve';
@@ -282,8 +282,11 @@ export function aggregateResults(
     aiExplanation: string,
     allIssues: { filePath: string; issue: Issue }[] = [],
     dependencies: string[] = [],
-    configs?: Record<string, string>
+    configs?: Record<string, string>,
+    skippedFiles: SkippedFile[] = []
 ): ProjectResult {
+    const filesSkipped = skippedFiles.length;
+
     if (fileResults.length === 0) {
         return {
             projectScore: 0,
@@ -299,11 +302,13 @@ export function aggregateResults(
                 passFiles: 0,
                 failFiles: 0,
                 confidenceBand: 'unknown',
+                ...(filesSkipped > 0 ? { filesSkipped } : {}),
             },
             totalFiles: 0,
             totalLines: 0,
             totalFunctions: 0,
             aiExplanation,
+            ...(filesSkipped > 0 ? { skippedFiles } : {}),
             graph: {
                 nodes: [],
                 edges: [],
@@ -321,7 +326,8 @@ export function aggregateResults(
     const filesChecked = Math.max(0, fileResults.length - uncheckedFiles);
     const failedSyntax = failFiles; // currently: only "fail" represents failed syntax check
 
-    const checkedRatio = fileResults.length === 0 ? 0 : filesChecked / fileResults.length;
+    const totalCandidateFiles = fileResults.length + filesSkipped;
+    const checkedRatio = totalCandidateFiles === 0 ? 0 : filesChecked / totalCandidateFiles;
     const confidenceBand: CorrectnessConfidenceBand =
         filesChecked === 0 ? 'unknown' :
             checkedRatio >= 0.8 ? 'high' :
@@ -605,11 +611,13 @@ export function aggregateResults(
             passFiles,
             failFiles,
             confidenceBand,
+            ...(filesSkipped > 0 ? { filesSkipped } : {}),
         },
         totalFiles: fileResults.length,
         totalLines,
         totalFunctions,
         aiExplanation,
+        ...(filesSkipped > 0 ? { skippedFiles } : {}),
         graph,
         architectureInsights,
         rootCauseClusters,

@@ -32,7 +32,7 @@ When you upload a single file or a project ZIP, Aurelin runs six stages:
 ```
 
 ### Step 1 — Read the Project
-ZIP uploads are decompressed in memory with `adm-zip`. Aurelin skips macOS metadata (`._*`, `__MACOSX/`), configured excluded directories (`node_modules`, `.next`, `dist`, `build`, `.git`, `vendor`, `__pycache__`, `_generated`), and any file whose extension is not in the supported Deep or Quick extension sets (so lock files and binaries are skipped automatically). Files are analyzed with a bounded promise pool (concurrency limit of 6), with caps of 25 MB per ZIP (soft warning above 20 MB), 150 files per scan, and 100 KB per file.
+ZIP uploads are decompressed in memory with `adm-zip`. Aurelin skips macOS metadata (`._*`, `__MACOSX/`), configured excluded directories (`node_modules`, `.next`, `dist`, `build`, `.git`, `vendor`, `__pycache__`, `_generated`), and any file whose extension is not in the supported Deep or Quick extension sets (so lock files and binaries are skipped automatically). Files are analyzed with a bounded promise pool (concurrency limit of 6), with caps of 25 MB per ZIP (soft warning above 20 MB), 150 files per scan, and 100 KB per file. Files over the 100 KB limit (or that fail to decompress/analyze) are skipped and listed in the report with their size and reason, and they count against Correctness Gate coverage.
 
 ### Step 2 — Parse Every File
 For each included file, Aurelin picks a parsing path based on extension:

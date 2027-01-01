@@ -34,6 +34,7 @@ export async function POST(req: NextRequest) {
             topFixes,
             detectedPatterns,
             allIssues,
+            skippedFiles,
         } = body;
 
         if (projectScore === undefined || projectScore === null || !categoryScores) {
@@ -71,6 +72,9 @@ export async function POST(req: NextRequest) {
             allIssues: typeof allIssues === 'string'
                 ? allIssues
                 : (allIssues ? JSON.stringify(allIssues) : undefined),
+            skippedFiles: typeof skippedFiles === 'string'
+                ? skippedFiles
+                : (skippedFiles ? JSON.stringify(skippedFiles) : undefined),
         });
 
         return NextResponse.json({ scanId });

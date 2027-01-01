@@ -37,6 +37,7 @@ import AIInsight from '@/components/analyzer/AIInsight';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandMark from '@/components/BrandMark';
 import Mermaid from '@/components/analyzer/Mermaid';
+import SkippedFilesNotice from '@/components/analyzer/SkippedFilesNotice';
 import { formatFileDisplay, gradeBadgeStyle, scoreBarColor, getScoreGrade } from '@/components/analyzer/reportUtils';
 import { getUnsupportedLanguageNotice } from '@/lib/analyzer/honesty';
 
@@ -120,6 +121,7 @@ export default function ProjectPage() {
                 topFixes: project.topFixes ? JSON.stringify(project.topFixes) : undefined,
                 detectedPatterns: project.detectedPatterns ? JSON.stringify(project.detectedPatterns) : undefined,
                 allIssues: project.allIssues ? JSON.stringify(project.allIssues) : undefined,
+                skippedFiles: project.skippedFiles && project.skippedFiles.length > 0 ? JSON.stringify(project.skippedFiles) : undefined,
             }),
         })
             .then(async (res) => {
@@ -197,6 +199,7 @@ export default function ProjectPage() {
 
     const correctnessFailedCount = project.correctnessSummary.filesFailedSyntax;
     const correctnessUnknownCount = project.correctnessSummary.filesUnchecked;
+    const correctnessSkippedCount = project.correctnessSummary.filesSkipped ?? project.skippedFiles?.length ?? 0;
     const confidenceBand = project.correctnessSummary.confidenceBand;
 
     const confidencePillText =
@@ -230,6 +233,7 @@ export default function ProjectPage() {
                 topFixes: p.topFixes ? JSON.stringify(p.topFixes) : undefined,
                 detectedPatterns: p.detectedPatterns ? JSON.stringify(p.detectedPatterns) : undefined,
                 allIssues: p.allIssues ? JSON.stringify(p.allIssues) : undefined,
+                skippedFiles: p.skippedFiles && p.skippedFiles.length > 0 ? JSON.stringify(p.skippedFiles) : undefined,
             };
 
             const res = await fetch('/api/save-scan', {
@@ -329,13 +333,25 @@ export default function ProjectPage() {
                     </div>
                 )}
 
+                {saveError && (
+                    <div className="unsupported-callout">
+                        <Info size={16} strokeWidth={1.5} className="unsupported-callout-icon" />
+                        <p className="unsupported-callout-text">{saveError}</p>
+                    </div>
+                )}
+
+                <SkippedFilesNotice
+                    skippedFiles={project.skippedFiles}
+                    analyzedCount={project.totalFiles}
+                />
+
                 {/* ── Correctness Gate + Evolution Delta (above score) ── */}
                 <div className={`correctness-row ${previousScan ? 'has-delta' : ''}`}>
-                    <div className={`glass-card correctness-card ${correctnessFailedCount > 0 ? 'correctness-fail' : (correctnessUnknownCount > 0 ? 'correctness-unknown' : 'correctness-pass')}`}>
+                    <div className={`glass-card correctness-card ${correctnessFailedCount > 0 ? 'correctness-fail' : ((correctnessUnknownCount > 0 || correctnessSkippedCount > 0) ? 'correctness-unknown' : 'correctness-pass')}`}>
                         <h2 className="card-title">Correctness Gate</h2>
                         <div className="correctness-status-line">
                             <span className="correctness-pill">
-                                {correctnessFailedCount > 0 ? 'Fail' : (correctnessUnknownCount > 0 ? 'Partially checked' : 'Pass')}
+                                {correctnessFailedCount > 0 ? 'Fail' : ((correctnessUnknownCount > 0 || correctnessSkippedCount > 0) ? 'Partially checked' : 'Pass')}
                             </span>
                             <span className="correctness-subtext">
                                 ZIP file-level correctness status
@@ -347,7 +363,7 @@ export default function ProjectPage() {
                                 : 'No syntax failures found in checked files.'}
                         </p>
                         <p className="correctness-subtext">
-                            Coverage: {project.correctnessSummary.filesChecked} checked, {project.correctnessSummary.filesUnchecked} unchecked.
+                            Coverage: {project.correctnessSummary.filesChecked} checked, {project.correctnessSummary.filesUnchecked} unchecked{correctnessSkippedCount > 0 ? `, ${correctnessSkippedCount} skipped` : ''}.
                         </p>
                         <p className="correctness-subtext">
                             Confidence: {confidencePillText}.

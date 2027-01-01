@@ -27,6 +27,7 @@ import ScoreGauge from '@/components/analyzer/ScoreGauge';
 import ThemeToggle from '@/components/ThemeToggle';
 import BrandMark from '@/components/BrandMark';
 import Mermaid from '@/components/analyzer/Mermaid';
+import SkippedFilesNotice from '@/components/analyzer/SkippedFilesNotice';
 import {
     formatFileDisplay,
     getScoreGrade,
@@ -35,7 +36,7 @@ import {
     scoreBarColor,
 } from '@/components/analyzer/reportUtils';
 import { getUnsupportedLanguageNotice } from '@/lib/analyzer/honesty';
-import type { Grade, FileResult, Issue, RecognizedPattern } from '@/lib/analyzer/types';
+import type { Grade, FileResult, Issue, RecognizedPattern, SkippedFile } from '@/lib/analyzer/types';
 
 type ScanData = {
     scanId: string;
@@ -57,6 +58,7 @@ type ScanData = {
     topFixes?: string;
     detectedPatterns?: string;
     allIssues?: string;
+    skippedFiles?: string;
 };
 
 export default function ScanSharePage({ params }: { params: Promise<{ id: string }> }) {
@@ -110,6 +112,7 @@ export default function ScanSharePage({ params }: { params: Promise<{ id: string
     const topFixes = scan.topFixes ? JSON.parse(scan.topFixes) : [];
     const detectedPatterns: RecognizedPattern[] = scan.detectedPatterns ? JSON.parse(scan.detectedPatterns) : [];
     const allIssues: { filePath: string; issue: Issue }[] = scan.allIssues ? JSON.parse(scan.allIssues) : [];
+    const skippedFiles: SkippedFile[] = scan.skippedFiles ? JSON.parse(scan.skippedFiles) : [];
 
     const securitySmells = allIssues.filter((i) => i.issue.category === 'security');
     const frameworkSmells = allIssues.filter((i) => i.issue.category === 'framework');
@@ -159,6 +162,11 @@ export default function ScanSharePage({ params }: { params: Promise<{ id: string
                         <span className="pill pill-clean">{scan.languageMode} mode</span>
                     </div>
                 </div>
+
+                <SkippedFilesNotice
+                    skippedFiles={skippedFiles}
+                    analyzedCount={scan.totalFiles}
+                />
 
                 {/* ── Security & Framework Smells Card (above score) ── */}
                 {((securitySmells && securitySmells.length > 0) || (frameworkSmells && frameworkSmells.length > 0)) && (

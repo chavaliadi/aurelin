@@ -1,4 +1,4 @@
-import type { MetricsSummary } from './types';
+import type { MetricsSummary, SkippedFile } from './types';
 
 export function getUnsupportedLanguageNotice(unsupportedLanguages?: string[]): string | null {
     if (!unsupportedLanguages || unsupportedLanguages.length === 0) {
@@ -13,11 +13,24 @@ export function buildExplainProjectPrompt(
     clusters: { folder: string; issueCount: number; categories: string[]; affectedFiles: string[] }[],
     cycles: string[][],
     godFiles: string[],
-    unsupportedLanguages: string[] = []
+    unsupportedLanguages: string[] = [],
+    skippedFiles: SkippedFile[] = []
 ): string {
     const unsupportedLine = unsupportedLanguages.length > 0
         ? `\nUNSUPPORTED LANGUAGES (dependency graph NOT analyzed for these — do NOT claim they have no cycles, no dead code, or unused files across the project): ${unsupportedLanguages.join(', ')}.`
         : '';
+
+    let skippedLine = '';
+    if (skippedFiles.length > 0) {
+        const counts = new Map<string, number>();
+        for (const s of skippedFiles) {
+            counts.set(s.reason, (counts.get(s.reason) ?? 0) + 1);
+        }
+        const breakdown = Array.from(counts.entries())
+            .map(([reason, count]) => `${count} ${reason}`)
+            .join(', ');
+        skippedLine = `\nSKIPPED FILES (NOT analyzed — coverage is PARTIAL; do NOT describe this analysis as complete or covering the entire project): ${skippedFiles.length} file(s) skipped (${breakdown}).`;
+    }
 
     return `You are a Principal Software Architect reviewing a code repository.
 Your task is to analyze the structural complexity and provide a cohesive, top-tier engineering strategy for refactoring.
@@ -37,7 +50,7 @@ PROJECT METRICS:
 
 STRUCTURAL WARNINGS:
 ${cycles.length > 0 ? `CIRCULAR DEPENDENCY LOOPS:\n${cycles.map(c => `- Cycle: ${c.join(' -> ')}`).join('\n')}` : 'No circular dependency loops.'}
-${godFiles.length > 0 ? `GOD FILES:\n${godFiles.map(g => `- God file: "${g}"`).join('\n')}` : 'No god files.'}${unsupportedLine}
+${godFiles.length > 0 ? `GOD FILES:\n${godFiles.map(g => `- God file: "${g}"`).join('\n')}` : 'No god files.'}${unsupportedLine}${skippedLine}
 
 ROOT CAUSE CLUSTERS:
 ${clusters.length > 0 ? clusters.map(c => `- Folder: "${c.folder}" has ${c.issueCount} issues (${c.categories.join(', ')}) affecting ${c.affectedFiles.join(', ')}`).join('\n') : 'No distinct issue clusters.'}
