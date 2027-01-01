@@ -38,12 +38,34 @@ interface SaveScanParams {
     allIssues?: string;
 }
 
+export const CONVEX_DOCUMENT_LIMIT_BYTES = 1024 * 1024; // 1 MiB (docs.convex.dev/production/state/limits)
+export const MAX_SCAN_PAYLOAD_BYTES = 950 * 1024;       // 950 KiB safe threshold leaving ~74 KiB headroom
+
+export class ScanTooLargeError extends Error {
+    readonly status = 413;
+    readonly actualBytes: number;
+    readonly limitBytes: number;
+
+    constructor(actualBytes: number, limitBytes: number) {
+        const actualKiB = Math.round(actualBytes / 1024);
+        const actualMiB = (actualBytes / (1024 * 1024)).toFixed(2);
+        const limitKiB = Math.round(limitBytes / 1024);
+        super(
+            `Scan report is too large to save (${actualKiB} KiB / ${actualMiB} MiB; safe limit is ${limitKiB} KiB, below Convex's 1 MiB document limit). Try scanning a smaller subdirectory or fewer files.`
+        );
+        this.name = 'ScanTooLargeError';
+        this.actualBytes = actualBytes;
+        this.limitBytes = limitBytes;
+    }
+}
+
+export function measureScanPayloadBytes(payload: Record<string, unknown>): number {
+    return Buffer.byteLength(JSON.stringify(payload), 'utf8');
+}
+
 export async function saveScanToConvex(params: SaveScanParams): Promise<string> {
     const scanId = generateScanId();
-    const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
-    convex.setAuth(params.token);
-
-    await convex.mutation(api.scans.saveScan, {
+    const document = {
         scanId,
         projectName: params.projectName,
         languageMode: params.languageMode,
@@ -64,7 +86,17 @@ export async function saveScanToConvex(params: SaveScanParams): Promise<string> 
         topFixes: params.topFixes,
         detectedPatterns: params.detectedPatterns,
         allIssues: params.allIssues,
-    });
+    };
+
+    const actualBytes = measureScanPayloadBytes(document);
+    if (actualBytes > MAX_SCAN_PAYLOAD_BYTES) {
+        throw new ScanTooLargeError(actualBytes, MAX_SCAN_PAYLOAD_BYTES);
+    }
+
+    const convex = new ConvexHttpClient(process.env.NEXT_PUBLIC_CONVEX_URL!);
+    convex.setAuth(params.token);
+
+    await convex.mutation(api.scans.saveScan, document);
 
     return scanId;
 }
