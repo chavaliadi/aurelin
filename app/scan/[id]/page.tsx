@@ -30,6 +30,7 @@ import Mermaid from '@/components/analyzer/Mermaid';
 import {
     formatFileDisplay,
     getScoreGrade,
+    getVerifiedStrengths,
     gradeBadgeStyle,
     scoreBarColor,
 } from '@/components/analyzer/reportUtils';
@@ -117,29 +118,13 @@ export default function ScanSharePage({ params }: { params: Promise<{ id: string
         year: 'numeric', month: 'short', day: 'numeric',
     });
 
-    const catGrades = Object.entries(scan.categoryScores).map(([key, val]) => {
-        let label = '';
-        if (key === 'readability') label = 'Readability';
-        else if (key === 'maintainability') label = 'Maintainability';
-        else if (key === 'cleanliness') label = 'Cleanliness';
-        else if (key === 'structure') label = 'Structure';
-        return { name: label, score: val, grade: getScoreGrade(val) };
+    const topStrengths = getVerifiedStrengths({
+        categoryScores: scan.categoryScores,
+        fileResults: scan.fileResults !== undefined ? fileResults : undefined,
+        architectureInsights,
+        rootCauseClusters: scan.rootCauseClusters !== undefined ? rootCauseClusters : undefined,
+        allIssues: scan.allIssues !== undefined ? allIssues : undefined,
     });
-
-    const strengthsMap: Record<string, string> = {
-        Readability: 'Excellent nesting structure and concise functions make this codebase highly readable and easy to scan.',
-        Maintainability: 'Clean complexity metrics and code block uniqueness reduce overall maintenance overhead.',
-        Cleanliness: 'Clean import organization with no dead references or unused modules cluttering the workspace.',
-        Structure: 'Optimized module balance and file size constraints keep the package directory architecture simple.',
-    };
-
-    const topStrengths = [...catGrades]
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 3)
-        .map(c => ({
-            name: c.name,
-            desc: strengthsMap[c.name] || 'Excellent metrics across key areas.',
-        }));
 
     return (
         <main className="analyze-main">
