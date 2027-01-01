@@ -72,11 +72,19 @@ interface Graph {
 | G15 | Files >100KB silently skipped | analyze-zip route | P2 | 5A |
 | G16 | Mermaid output only shows cycles + god files + top 10 | aggregate.ts | P3 | 4A |
 | G17 |Refactoring plan claims "Break Circular Dependencies" while Structural Findings reports none — cause was a hardcoded fallback topFix shipped whenever the Groq call failed, regardless of whether any cycle existed; fixed by deleting the fallback. Covered by tests/aiFailureHonesty.test.ts
-| G18 | "Top Project Strengths" claims clean imports while improvements report 8 files with unused imports | Conquer scan 2026-11-21 | P2 | 3 |
+| G18 | "Top Project Strengths" claims clean imports while improvements report 8 files with unused imports — cause was a hardcoded `strengthsMap` in app/scan/[id]/page.tsx taking the top 3 of 4 categories with no threshold, so 3 of 4 were always praised regardless of score; fixed — each strength is now gated on the underlying fact it asserts. Covered by tests/strengthsHonesty.test.ts
 | G19 | AI Insight states a project score that contradicts the deterministic score (86 vs 82) — cause was `/api/analyze-zip` passing unweighted `avgScore` to `ai.explainProject` while the UI rendered weighted `projectScore`; fixed by passing `tempAgg.projectScore` | Conquer scan 2026-11-21 | P1 | 3 |
 | G20 |Groq API failure is caught and swallowed; UI renders AI Insight anyway — fixed; `explainProject` now returns status 'failed' with no fabricated content and the UI shows an honest callout while deterministic findings remain. Verified against a live 401 on 2026-12-31. Covered by tests/aiFailureHonesty.test.ts
 | G21 | convex/_generated and similar generated directories are analyzed, scored, counted in totals, and flagged as dead code | convex/ scan 2026-11-28: 4 of 10 files were generated | P2 | 2D |
 | G22 | `import type` statements are counted as real dependency edges, inflating cycles and god files and hiding dead code | self-scan of lib/ 2026-12-22: index.ts↔languages/* cycle and types.ts god file are both type-only | P1 | 2F |
+| G23 | `pool()` copied `items.entries()` into an Array, so each worker iterated the whole list and every file was analyzed once per worker (900 parses at 150 files) | measured 2027-01-01: 6 items → 36 calls | P1 | 5A — fixed, tests/pool.test.ts |
+| G24 | `/api/save-scan` and `convex/scans.ts` persist projectScore, grade, categoryScores and allIssues straight from the client with no server-side re-derivation, so a scan owner can publish a fabricated shared report | read of route + mutation 2027-01-01 | P1 | open |
+| G25 | `saveScanToConvex` had no guard against Convex's 1 MiB document limit; messy repos of ~90–130 files failed with a generic 500 | payload estimate 2027-01-01 | P1 | 5A — fixed, tests/saveScanSizeGuard.test.ts |
+| G26 | `syntaxCheck.ts` never freed the web-tree-sitter Parser and Tree, leaking WASM heap on every Quick-mode file | read of syntaxCheck.ts 2027-01-01 | P1 | fixed, tests/syntaxCheckMemory.test.ts |
+| G27 | Four call sites and the Groq prompt claimed only Python and Go get a WASM syntax gate, when six languages do — the AI was reasoning from a false premise | read 2027-01-01 | P2 | fixed, tests/syntaxLanguages.test.ts |
+| G28 | Analyzer false positives: `detectNextjsSmells` substring-matches 'use client' and 'pg'; `getLang` is case-sensitive so .TS parses as JS; package.json lookup uses endsWith; several metrics.ts AST detectors misfire | audit 2027-01-01 | P2 | open |
+| G29 | Robustness and abuse surface: malformed ZIP returns 500, unguarded JSON.parse on /scan/[id], sessionStorage quota unhandled, no zip-bomb guard, convex/analytics.logEvent has no auth or rate limit | audit 2027-01-01 | P2 | open |
+| G30 | app/project/page.tsx and app/scan/[id]/page.tsx are near-duplicates that have drifted, and the dashboard renders a blank AI summary instead of the honest callout | audit 2027-01-01 | P3 | open |
 
 Note: an earlier claim that `/api/save-scan` has no auth was wrong. Clerk middleware protects it. The real problem is G9/G11: the *identity used* comes from the body.
 
