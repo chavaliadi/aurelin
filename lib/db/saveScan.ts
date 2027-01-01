@@ -36,6 +36,7 @@ interface SaveScanParams {
     topFixes?: string;
     detectedPatterns?: string;
     allIssues?: string;
+    skippedFiles?: string;
 }
 
 export const CONVEX_DOCUMENT_LIMIT_BYTES = 1024 * 1024; // 1 MiB (docs.convex.dev/production/state/limits)
@@ -86,6 +87,7 @@ export async function saveScanToConvex(params: SaveScanParams): Promise<string> 
         topFixes: params.topFixes,
         detectedPatterns: params.detectedPatterns,
         allIssues: params.allIssues,
+        skippedFiles: params.skippedFiles,
     };
 
     const actualBytes = measureScanPayloadBytes(document);

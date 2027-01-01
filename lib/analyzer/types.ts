@@ -151,6 +151,14 @@ export interface FileResult {
 
 export type CorrectnessConfidenceBand = 'high' | 'medium' | 'low' | 'unknown';
 
+export type SkipReason = 'too_large' | 'analysis_error';
+
+export interface SkippedFile {
+  path: string;
+  reason: SkipReason;
+  sizeBytes?: number;
+}
+
 export interface CorrectnessSummary {
   filesFailedSyntax: number;
   filesUnchecked: number;
@@ -158,6 +166,7 @@ export interface CorrectnessSummary {
   passFiles: number;
   failFiles: number;
   confidenceBand: CorrectnessConfidenceBand;
+  filesSkipped?: number;
 }
 
 export interface TopImprovement {
@@ -182,6 +191,7 @@ export interface ProjectResult {
   totalFunctions: number;
   aiExplanation: string;
   aiStatus?: AIStatus;
+  skippedFiles?: SkippedFile[];
   graph?: Graph;
   architectureInsights?: ArchitectureInsights;
   rootCauseClusters?: RootCauseCluster[];

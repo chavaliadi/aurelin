@@ -6,9 +6,10 @@ import { computeScore, sortIssues } from '@/lib/analyzer/scorer';
 import { analyzeText } from '@/lib/analyzer/textAnalyzer';
 import { applyCorrectnessCap, checkSyntaxByLanguage, hasSyntaxCheck } from '@/lib/analyzer/syntaxCheck';
 import { pool } from '@/lib/analyzer/pool';
+import { MAX_FILE_BYTES, MAX_FILE_LIMIT_LABEL } from '@/lib/analyzer/limits';
 import { aggregateResults } from '@/lib/analyzer/aggregate';
 import { GroqProvider } from '@/lib/ai/groq';
-import type { AnalysisResult, Issue, FileResult } from '@/lib/analyzer/types';
+import type { AnalysisResult, Issue, FileResult, SkippedFile } from '@/lib/analyzer/types';
 import { logAnalyticsEvent } from '@/lib/telemetry/logEvent';
 
 const ai = new GroqProvider();
@@ -300,28 +301,99 @@ export async function POST(req: NextRequest) {
             }, { status: 422 });
         }
 
-        // Analyze each file concurrently (cap individual files at 100KB, max concurrency 6)
+        // Analyze each file concurrently (cap individual files at MAX_FILE_BYTES, max concurrency 6)
         const allIssues: { filePath: string; issue: Issue }[] = [];
 
-        const poolResults = await pool(6, entries, async (entry) => {
-            const code = entry.getData().toString('utf8');
-            if (code.length > 100_000) return null; // skip very large files
-
-            const filename = entry.entryName.split('/').pop() ?? entry.entryName;
-            const mode = getMode(entry.entryName);
-            const result = await analyzeFile(filename, code, mode, entry.entryName);
-
-            return {
-                entry,
-                filename,
-                mode,
-                result,
+        type PoolOutcome =
+            | {
+                ok: true;
+                entry: AdmZip.IZipEntry;
+                filename: string;
+                mode: 'deep' | 'quick';
+                result: Omit<AnalysisResult, 'aiExplanation'>;
+            }
+            | {
+                ok: false;
+                skipped: SkippedFile;
             };
+
+        const poolResults = await pool(6, entries, async (entry): Promise<PoolOutcome> => {
+            const headerSize =
+                typeof entry.header?.size === 'number' && entry.header.size >= 0
+                    ? entry.header.size
+                    : undefined;
+
+            // Check declared uncompressed size before decompressing into memory
+            if (headerSize !== undefined && headerSize > MAX_FILE_BYTES) {
+                return {
+                    ok: false,
+                    skipped: {
+                        path: entry.entryName,
+                        reason: 'too_large',
+                        sizeBytes: headerSize,
+                    },
+                };
+            }
+
+            let rawBuffer: Buffer;
+            try {
+                rawBuffer = entry.getData();
+            } catch {
+                return {
+                    ok: false,
+                    skipped: {
+                        path: entry.entryName,
+                        reason: 'analysis_error',
+                        ...(headerSize !== undefined ? { sizeBytes: headerSize } : {}),
+                    },
+                };
+            }
+
+            // Re-check actual UTF-8 byte length after decompression (ZIP headers can lie)
+            const byteSize = rawBuffer.byteLength;
+            if (byteSize > MAX_FILE_BYTES) {
+                return {
+                    ok: false,
+                    skipped: {
+                        path: entry.entryName,
+                        reason: 'too_large',
+                        sizeBytes: byteSize,
+                    },
+                };
+            }
+
+            try {
+                const code = rawBuffer.toString('utf8');
+                const filename = entry.entryName.split('/').pop() ?? entry.entryName;
+                const mode = getMode(entry.entryName);
+                const result = await analyzeFile(filename, code, mode, entry.entryName);
+
+                return {
+                    ok: true,
+                    entry,
+                    filename,
+                    mode,
+                    result,
+                };
+            } catch {
+                return {
+                    ok: false,
+                    skipped: {
+                        path: entry.entryName,
+                        reason: 'analysis_error',
+                        sizeBytes: byteSize,
+                    },
+                };
+            }
         });
 
         const fileResults: FileResult[] = [];
+        const skippedFiles: SkippedFile[] = [];
         for (const r of poolResults) {
-            if (!r) continue;
+            if (!r.ok) {
+                skippedFiles.push(r.skipped);
+                continue;
+            }
             const { entry, filename, mode, result } = r;
 
             fileResults.push({
@@ -344,6 +416,26 @@ export async function POST(req: NextRequest) {
         }
 
         if (fileResults.length === 0) {
+            if (skippedFiles.length > 0) {
+                const tooLargeCount = skippedFiles.filter(f => f.reason === 'too_large').length;
+                const errorCount = skippedFiles.filter(f => f.reason === 'analysis_error').length;
+                if (tooLargeCount === skippedFiles.length) {
+                    return NextResponse.json(
+                        {
+                            error: `All ${skippedFiles.length} analyzable ${skippedFiles.length === 1 ? 'file was' : 'files were'} skipped because ${skippedFiles.length === 1 ? 'it exceeds' : 'they exceed'} the ${MAX_FILE_LIMIT_LABEL} per-file size limit.`,
+                            skippedFiles,
+                        },
+                        { status: 422 }
+                    );
+                }
+                return NextResponse.json(
+                    {
+                        error: `Could not analyze any files in the ZIP (${tooLargeCount} exceeded the ${MAX_FILE_LIMIT_LABEL} per-file size limit, ${errorCount} failed to analyze).`,
+                        skippedFiles,
+                    },
+                    { status: 422 }
+                );
+            }
             return NextResponse.json({ error: 'Could not analyze any files in the ZIP.' }, { status: 422 });
         }
 
@@ -378,7 +470,7 @@ export async function POST(req: NextRequest) {
         };
 
         // First run the aggregator with empty AI explanation to calculate initial graph details and clusters
-        const tempAgg = aggregateResults(fileResults, '', allIssues, projectDependencies, projectConfigs);
+        const tempAgg = aggregateResults(fileResults, '', allIssues, projectDependencies, projectConfigs, skippedFiles);
 
         // Make Groq call to synthesize architectural coaching, cluster insights, and ranked top fixes
         let aiResponse: {
@@ -399,7 +491,8 @@ export async function POST(req: NextRequest) {
                 })) || [],
                 tempAgg.architectureInsights?.cycles || [],
                 tempAgg.architectureInsights?.godFiles || [],
-                tempAgg.architectureInsights?.unsupportedLanguages || []
+                tempAgg.architectureInsights?.unsupportedLanguages || [],
+                skippedFiles
             );
         } catch (err) {
             console.error('[/api/analyze-zip] AI explainProject failed:', err);
@@ -419,9 +512,11 @@ export async function POST(req: NextRequest) {
             aiStatus === 'ok' ? aiResponse.aiExplanation : '',
             allIssues,
             projectDependencies,
-            projectConfigs
+            projectConfigs,
+            skippedFiles
         );
         project.aiStatus = aiStatus;
+        project.skippedFiles = skippedFiles;
 
         // Only apply AI-generated cluster tips and ranked top fixes when status is 'ok'
         if (aiStatus === 'ok') {

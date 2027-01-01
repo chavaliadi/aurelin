@@ -1,6 +1,6 @@
 import Groq from 'groq-sdk';
 import type { AIProvider, AIFixResponse } from './types';
-import type { MetricsSummary, Issue } from '@/lib/analyzer/types';
+import type { MetricsSummary, Issue, SkippedFile } from '@/lib/analyzer/types';
 import { buildExplainProjectPrompt } from '@/lib/analyzer/honesty';
 import { SUPPORTED_SYNTAX_DISPLAY_NAMES, hasSyntaxCheck } from '@/lib/analyzer/syntaxLanguages';
 
@@ -284,7 +284,8 @@ export class GroqProvider implements AIProvider {
         clusters: { folder: string; issueCount: number; categories: string[]; affectedFiles: string[] }[],
         cycles: string[][],
         godFiles: string[],
-        unsupportedLanguages: string[] = []
+        unsupportedLanguages: string[] = [],
+        skippedFiles: SkippedFile[] = []
     ): Promise<ExplainProjectResult> {
         let raw = '';
 
@@ -295,7 +296,8 @@ export class GroqProvider implements AIProvider {
                 clusters,
                 cycles,
                 godFiles,
-                unsupportedLanguages
+                unsupportedLanguages,
+                skippedFiles
             );
 
             const completion = await groq.chat.completions.create({
